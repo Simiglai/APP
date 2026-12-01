@@ -382,3 +382,13 @@ a.brandbar img { height: 26px; }
 .supp-edit .supp-edit__row { grid-template-columns: 1fr 1fr; }
 .supp-row .checkbox { display: grid; place-items: center; }
 .supp-row.is-done .checkbox { background: var(--ok); border-color: var(--ok); }
+.plan-targets { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)); gap: 6px 8px; align-items: baseline; }
+.plan-day { gap: 8px; }
+.plan-day > span:first-child { min-width: 0; }
+.plan-day__type { width: auto; flex: none; padding: 8px 10px; font-size: 0.85rem; }
+.lab-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.lab-row:last-child { border-bottom: none; }
+.lab-row > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lab-row__value { font-weight: 700; white-space: nowrap; }
+.lab-row__value--ok { color: var(--ok); }
+.lab-row__value--low, .lab-row__value--high { color: var(--danger); }

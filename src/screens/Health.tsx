@@ -5,6 +5,7 @@ import { addDays, prettyDate, todayKey } from '../lib/dates';
 import { importAppleHealth } from '../lib/appleHealth';
 import { Card, Progress, Scale, TextField } from '../ui';
 import Supplements from './Supplements';
+import { DayPlanCard, LabsTab, PlanEditor, useDayPlan } from './HealthPlan';
 
 /** Personal health & nutrition agent: log body metrics and meals, import Apple Health, ask Claude to analyse it all. */
 
@@ -45,7 +46,7 @@ const guessMeal = (): MealType => {
 const errText = (e: unknown) => (e instanceof Error ? t(e.message) : t('Something went wrong — please try again.'));
 
 export default function Health({ userId }: { userId: string }) {
-  const [tab, setTab] = useState<'today' | 'supps' | 'trends' | 'agent' | 'setup'>('today');
+  const [tab, setTab] = useState<'today' | 'supps' | 'labs' | 'trends' | 'agent' | 'setup'>('today');
   const [settings, setSettings] = useState<Settings>(emptySettings);
 
   useEffect(() => {
@@ -55,14 +56,15 @@ export default function Health({ userId }: { userId: string }) {
   return (
     <>
       <div className="segmented">
-        {(['today', 'supps', 'trends', 'agent', 'setup'] as const).map((id) => (
+        {(['today', 'supps', 'labs', 'trends', 'agent', 'setup'] as const).map((id) => (
           <button key={id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>
-            {t({ today: 'Log', supps: 'Supplements', trends: 'Trends', agent: 'Ask the agent', setup: 'Setup' }[id])}
+            {t({ today: 'Log', supps: 'Supplements', labs: 'Tests', trends: 'Trends', agent: 'Ask the agent', setup: 'Setup' }[id])}
           </button>
         ))}
       </div>
       {tab === 'today' && <LogTab userId={userId} settings={settings} />}
       {tab === 'supps' && <Supplements userId={userId} />}
+      {tab === 'labs' && <LabsTab userId={userId} />}
       {tab === 'trends' && <TrendsTab userId={userId} settings={settings} />}
       {tab === 'agent' && <AgentTab userId={userId} />}
       {tab === 'setup' && <SetupTab userId={userId} settings={settings} onSaved={setSettings} />}
@@ -76,6 +78,7 @@ function LogTab({ userId, settings }: { userId: string; settings: Settings }) {
   const [m, setM] = useState<Metrics>(emptyMetrics(date));
   const [meals, setMeals] = useState<Meal[]>([]);
   const [saved, setSaved] = useState('');
+  const day = useDayPlan(userId, date);
 
   const load = useCallback(async () => {
     const { start, end } = localDayBounds(date);
@@ -119,11 +122,13 @@ function LogTab({ userId, settings }: { userId: string; settings: Settings }) {
         <button className="btn btn--link" disabled={date >= todayKey()} onClick={() => setDate(addDays(date, 1))}>{t('Next')} ›</button>
       </div>
 
+      <DayPlanCard plan={day.plan} phase={day.phase} type={day.type} />
+
       <Card title={t('Nutrition')} hint={t('{n} meals logged', { n: meals.length })}>
-        <Macro label={t('Energy')} value={totals.kcal} target={settings.kcal_target} unit="kcal" />
-        <Macro label={t('Protein')} value={totals.protein} target={settings.protein_target_g} unit="g" />
-        <Macro label={t('Carbs')} value={totals.carbs} target={settings.carbs_target_g} unit="g" />
-        <Macro label={t('Fat')} value={totals.fat} target={settings.fat_target_g} unit="g" />
+        <Macro label={t('Energy')} value={totals.kcal} target={day.targets?.kcal ?? settings.kcal_target} unit="kcal" />
+        <Macro label={t('Protein')} value={totals.protein} target={day.targets?.protein_g ?? settings.protein_target_g} unit="g" />
+        <Macro label={t('Carbs')} value={totals.carbs} target={day.targets?.carbs_g ?? settings.carbs_target_g} unit="g" />
+        <Macro label={t('Fat')} value={totals.fat} target={day.targets?.fat_g ?? settings.fat_target_g} unit="g" />
         {meals.length > 0 && (
           <div className="list">
             {meals.map((x) => (
@@ -558,7 +563,9 @@ function SetupTab({ userId, settings, onSaved }: { userId: string; settings: Set
 
   return (
     <>
-      <Card title={t('Targets')} hint={t('Daily nutrition targets the agent compares you against.')}>
+      <PlanEditor userId={userId} />
+
+      <Card title={t('Targets')} hint={t('Used on days outside a phase. Inside a phase, the day type sets the targets.')}>
         <div className="health-grid">
           {numField('kcal_target', 'Calories (kcal)')}
           {numField('protein_target_g', 'Protein (g)')}

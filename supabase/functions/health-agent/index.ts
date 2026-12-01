@@ -51,6 +51,8 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   { name: 'get_checkins', description: 'Daily check-ins from the planner: sleep hours, mood (1-5), energy (1-5), water glasses, planned meals, training done + notes, day rating (1-10), wins and lessons.', input_schema: RANGE },
   { name: 'get_trends', description: 'Pre-computed statistics per metric over a range: count, average, min, max, first/last value, and the linear trend per week. Use this for "is X going up/down" questions instead of eyeballing raw rows.', input_schema: RANGE },
   { name: 'get_supplements', description: 'The user’s supplement plan (name, dose, time slot, note, paused or not) and which supplements were ticked off as taken on each day in the range, with adherence per day. Slots: morning (with fatty breakfast), prerun (30-60 min before activity), lunch (with food), afternoon (iron, alone), evening (before bed).', input_schema: RANGE },
+  { name: 'get_training_plan', description: 'The planned training per day (day type rest/easy/hard/hardplus/long and the sessions), the nutrition phase each day falls in (build muscle / cut fat / maintain, with the intended weekly weight change) and that day’s calorie and macro targets. Use it to judge intake against the right target for each day and weight trend against the phase goal.', input_schema: RANGE },
+  { name: 'get_labs', description: 'All lab results (blood tests, mineral tests, fatty-acid profile, sweat test) with reference ranges and personal targets, plus upcoming and done retest reminders. Not date-filtered.', input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false } },
   { name: 'get_goals', description: 'Long-term goals (with area, why, target date, milestones) and the nutrition targets + personal context the user set.', input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false } },
 ];
 
@@ -138,6 +140,32 @@ async function getSupplements(db: SupabaseClient, uid: string, from: string, to:
   };
 }
 
+async function getTrainingPlan(db: SupabaseClient, uid: string, from: string, to: string) {
+  const [{ data: plan, error }, { data: phases }] = await Promise.all([
+    db.from('health_training_plan').select('date, day_type, sessions').eq('user_id', uid).gte('date', from).lte('date', to).order('date'),
+    db.from('health_phases').select('kind, start_date, end_date, weekly_change_kg_min, weekly_change_kg_max, targets, note').eq('user_id', uid).lte('start_date', to).gte('end_date', from).order('start_date'),
+  ]);
+  if (error) throw error;
+  const phaseOf = (d: string) => (phases ?? []).find((p: Row) => String(p.start_date) <= d && String(p.end_date) >= d) as Row | undefined;
+  return {
+    phases: (phases ?? []).map(({ targets: _t, ...p }: Row) => p),
+    days: (plan ?? []).map((d: Row) => {
+      const ph = phaseOf(String(d.date));
+      return { ...d, phase: ph?.kind ?? null, targets: (ph?.targets as Record<string, unknown> | undefined)?.[String(d.day_type)] ?? null };
+    }),
+    note: 'Days without a plan inside a phase use the easy-day targets.',
+  };
+}
+
+async function getLabs(db: SupabaseClient, uid: string) {
+  const [{ data: labs, error }, { data: reminders }] = await Promise.all([
+    db.from('health_labs').select('date, test, marker, value, unit, ref_low, ref_high, target_low, target_high, note').eq('user_id', uid).order('marker').order('date'),
+    db.from('health_reminders').select('due_date, title, note, done_at').eq('user_id', uid).order('due_date'),
+  ]);
+  if (error) throw error;
+  return { labs: labs ?? [], reminders: reminders ?? [] };
+}
+
 async function runTool(db: SupabaseClient, uid: string, name: string, input: { from?: string; to?: string }) {
   const { from, to } = clampRange(input?.from, input?.to);
   switch (name) {
@@ -146,18 +174,23 @@ async function runTool(db: SupabaseClient, uid: string, name: string, input: { f
     case 'get_checkins': return getCheckins(db, uid, from, to);
     case 'get_trends': return getTrends(db, uid, from, to);
     case 'get_supplements': return getSupplements(db, uid, from, to);
+    case 'get_training_plan': return getTrainingPlan(db, uid, from, to);
+    case 'get_labs': return getLabs(db, uid);
     case 'get_goals': return getGoals(db, uid);
     default: throw new Error(`Unknown tool ${name}`);
   }
 }
 
 // ───────────────────────────── the agent ─────────────────────────────
-const SYSTEM = `You are a personal health and nutrition analyst inside a coaching app. The user logs body metrics (manually and from Apple Health), meals (often with AI-estimated macros from photos), supplements and daily check-ins.
+const SYSTEM = `You are a personal health and nutrition analyst inside a coaching app. The user logs body metrics (manually and from Apple Health), meals (often with AI-estimated macros from photos), supplements, lab results, a training plan with nutrition phases (build muscle / cut fat) and daily check-ins. You act as their personal health advisor.
 
 How to work:
 - Look at the data before answering: call the tools you need (you may call several at once). Use get_trends for trend questions.
 - Ground every claim in the user's numbers, and say how much data it rests on (e.g. "based on 9 of the last 14 days"). If data is missing or too sparse, say so and tell them exactly what to log.
 - Look for relationships across sources — e.g. sleep vs. energy, protein vs. training days, weekend vs. weekday intake, weight trend vs. calorie average.
+- Judge each day's intake against that day's targets from get_training_plan (they change with the day type and phase), not a single average.
+- For body weight, use weekly averages of morning weigh-ins and compare the weekly change with the phase goal (weekly_change_kg_min/max). If it is off for 2+ weeks, suggest a concrete calorie adjustment (usually ±150-250 kcal/day, taken mostly from rest and easy days).
+- Use lab results (get_labs) when relevant: e.g. low ferritin means extra care with long calorie deficits and iron timing; mention retests that are due.
 - When supplements are relevant, check their timing rules (iron alone and away from zinc/magnesium/calcium/coffee; fat-soluble ones with a fatty meal; collagen + vitamin C 30-60 min before activity) and note that supplement advice is not medical advice.
 - AI-estimated meal macros can be off by 20-30%; treat them as approximations.
 - Give 2-4 concrete, prioritised actions. Be direct and encouraging, like a good coach — no filler.

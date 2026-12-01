@@ -54,3 +54,16 @@ do $$ begin
 end $$;
 reset role;
 select 'supplement tests passed' as result;
+-- plan, phases, labs and reminders are private too
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+insert into health_training_plan (user_id, date, day_type, sessions) values (auth.uid(), '2026-12-07', 'hard', 'x');
+insert into health_phases (user_id, kind, start_date, end_date) values (auth.uid(), 'build', '2026-12-01', '2027-01-10');
+insert into health_labs (user_id, date, marker, value) values (auth.uid(), '2026-11-17', 'Ferritin', 45);
+insert into health_reminders (user_id, due_date, title) values (auth.uid(), '2027-02-09', 'Ferritin');
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from health_training_plan) + (select count(*) from health_phases) + (select count(*) from health_labs) + (select count(*) from health_reminders) = 0, 'plan/labs leaked';
+end $$;
+reset role;
+select 'plan & labs tests passed' as result;
