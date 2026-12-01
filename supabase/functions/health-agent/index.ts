@@ -17,7 +17,12 @@ const cors = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const anthropic = new Anthropic(); // reads ANTHROPIC_API_KEY
+// The key is read from ANTHROPIC_API_KEY; secrets saved by hand under another name are accepted too
+// if they hold an Anthropic key ("sk-ant-…").
+const API_KEY = [Deno.env.get('ANTHROPIC_API_KEY'), Deno.env.get('Health Coach'), Deno.env.get('Team Simiglai')]
+  .map((v) => v?.trim())
+  .find((v) => v && v.startsWith('sk-ant-'));
+const anthropic = new Anthropic({ apiKey: API_KEY ?? 'missing' });
 
 // Server-side refusal fallback: if a safety classifier declines, the API retries on a recommended model in the same call.
 const FALLBACK = { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const };
@@ -254,7 +259,7 @@ async function estimateMeal(db: SupabaseClient, uid: string, photoPath: string |
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
-    if (!Deno.env.get('ANTHROPIC_API_KEY')) return json({ error: 'The health agent is not configured yet (missing ANTHROPIC_API_KEY).' }, 503);
+    if (!API_KEY) return json({ error: 'The health agent is not configured yet (missing ANTHROPIC_API_KEY).' }, 503);
     const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
