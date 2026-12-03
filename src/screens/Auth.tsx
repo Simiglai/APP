@@ -128,30 +128,49 @@ const friendly = (msg: string) => {
 };
 
 /** Shown after opening the reset link from the email. */
-export function NewPassword({ onDone }: { onDone: () => void }) {
+export function NewPassword({ onDone, invite = false }: { onDone: () => void; invite?: boolean }) {
   const [password, setPassword] = useState('');
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password });
+    if (!error && invite) {
+      const { error: e2 } = await supabase.rpc('record_consent', { version: LEGAL_VERSION });
+      if (e2) { setBusy(false); return setError(e2.message); }
+    }
     setBusy(false);
     if (error) setError(friendly(error.message));
-    else onDone();
+    else {
+      if (invite) history.replaceState(null, '', location.pathname);
+      onDone();
+    }
   };
   return (
     <div className="onboard auth">
       <BrandLogo variant="logo" className="onboard__logo" />
-      <h1>{t("Choose a new password")}</h1>
+      <h1>{invite ? t('Welcome to Team Simiglai') : t('Choose a new password')}</h1>
+      {invite && <p className="muted">{t('Choose a password, so you can log in again later.')}</p>}
       <form className="stack" onSubmit={submit}>
         <label className="field">
           <span className="field__label">{t("New password")}</span>
           <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
           <span className="muted small">{t("At least 8 characters.")}</span>
         </label>
+        {invite && (
+          <label className="consent">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+            <span>
+              {t('I accept the')} <a href={TERMS_PATH} target="_blank" rel="noopener">{t('terms of sale')}</a> {t('and the')}{' '}
+              <a href={PRIVACY_PATH} target="_blank" rel="noopener">{t('privacy policy')}</a>
+              {t(', and I consent to my check-in data (e.g. mood, sleep and training) being processed so my coach can follow me.')}
+            </span>
+          </label>
+        )}
         {error && <p className="error">{error}</p>}
-        <button className="btn btn--big" disabled={busy}>{busy ? '…' : t('Save new password')}</button>
+        <button className="btn btn--big" disabled={busy || (invite && !consent)}>{busy ? '…' : invite ? t('Get started') : t('Save new password')}</button>
       </form>
     </div>
   );

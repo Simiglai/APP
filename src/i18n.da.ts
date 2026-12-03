@@ -636,4 +636,7 @@ export const DA: Record<string, string> = {
   'Events are included in your plan.': 'Events er inkluderet i dit medlemskab.',
   'Events are a buy-in on your plan — the price is shown on each event.': 'Events er tilkøb i dit medlemskab. Prisen står ved hvert event.',
   'Visible to all members in their Mind tab — included for Elite and Private, buy-in for Accountable and Perform.': 'Synlig for alle medlemmer under Mind. Inkluderet for Elite og Private, tilkøb for Accountable og Perform.',
+  'Welcome to Team Simiglai': 'Velkommen til Team Simiglai',
+  'Choose a password, so you can log in again later.': 'Vælg en adgangskode, så du kan logge ind igen senere.',
+  'Get started': 'Kom i gang',
 };

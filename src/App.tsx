@@ -2,7 +2,7 @@ import { t as tr } from './i18n';
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { StoreProvider, useStore } from './lib/store';
-import { supabase } from './lib/supabase';
+import { OPENED_INVITE, supabase } from './lib/supabase';
 import Auth, { NewPassword } from './screens/Auth';
 import Legal, { PRIVACY_PATH, TERMS_PATH } from './screens/Legal';
 import Waitlist, { WAITLIST_PATH } from './screens/Waitlist';
@@ -73,6 +73,8 @@ function Shell() {
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [recovering, setRecovering] = useState(false);
+  // opened an invitation from the coach: choose a password and accept the terms first
+  const [inviting, setInviting] = useState(OPENED_INVITE);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -89,6 +91,7 @@ export default function App() {
   if (location.pathname === WAITLIST_PATH) return <Waitlist />;
   if (session === undefined) return <div className="splash"><div className="spinner" aria-label="Loading" /></div>;
   if (!session) return <main className="app"><Auth /></main>;
+  if (inviting) return <main className="app"><NewPassword invite onDone={() => setInviting(false)} /></main>;
   if (recovering) return <main className="app"><NewPassword onDone={() => setRecovering(false)} /></main>;
   return (
     // key: a different account gets a fresh store

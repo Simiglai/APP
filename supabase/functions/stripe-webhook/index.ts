@@ -46,6 +46,14 @@ Deno.serve(async (req) => {
     const { data } = await admin.from('profiles').select('id').eq('stripe_customer_id', sub.customer).maybeSingle();
     userId = data?.id;
   }
+  if (!userId) {
+    // bought via a payment link: match the Stripe customer's email to an app account
+    const customer = await stripeGet(`customers/${sub.customer}`);
+    if (customer?.email) {
+      const { data } = await admin.rpc('user_id_by_email', { addr: customer.email });
+      userId = (data as string | null) ?? undefined;
+    }
+  }
   if (!userId) return new Response('no matching user');
 
   const lookup: string = sub.items?.data?.[0]?.price?.lookup_key ?? '';

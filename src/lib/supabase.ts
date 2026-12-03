@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config';
 
+/** Read before the client consumes the URL hash: did the user open an invitation link? */
+export const OPENED_INVITE = typeof location !== 'undefined' && /type=invite/.test(location.hash);
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true },
 });
