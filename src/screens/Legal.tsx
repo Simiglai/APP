@@ -73,11 +73,12 @@ function PrivacyDA() {
           <li>At levere appen og coachingen, du har købt — GDPR art. 6, stk. 1, litra b (aftale).</li>
           <li>At din coach kan følge dine check-ins og fremskridt — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke).</li>
           <li>Bogføring af betalinger — GDPR art. 6, stk. 1, litra c (retlig forpligtelse).</li>
+          <li>Hvis du selv slår deling til under <b>Team</b>: at vise din træning til de andre medlemmer — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke). Du kan slå det fra når som helst.</li>
         </ul>
         <p>Vi bruger ikke dine data til markedsføring, sælger dem ikke og bruger ingen sporings- eller reklamecookies.</p>
       </Section>
       <Section title="4. Hvem har adgang?">
-        <p>Kun du og din coach, {COACH_NAME}. Vi bruger disse databehandlere til at drive tjenesten:</p>
+        <p>Kun du og din coach, {COACH_NAME}. Har du slået deling til under <b>Team</b>, kan de andre betalende medlemmer se dit fornavn, din gennemførte træning, de aktiviteter, du selv deler, og dine stimer, samt give dig 👏 og skrive kommentarer. Dit humør, din søvn, din mad, dine noter og refleksioner deles aldrig. Vi bruger disse databehandlere til at drive tjenesten:</p>
         <ul>
           <li><b>Supabase</b> — database og login. Data opbevares i EU (Frankfurt).</li>
           <li><b>Netlify</b> — hosting af selve appen.</li>
@@ -132,11 +133,12 @@ function PrivacyEN() {
           <li>Providing the app and coaching you bought — GDPR Art. 6(1)(b) (contract).</li>
           <li>Letting your coach follow your check-ins and progress — GDPR Art. 9(2)(a) (explicit consent).</li>
           <li>Bookkeeping of payments — GDPR Art. 6(1)(c) (legal obligation).</li>
+          <li>If you turn on sharing under <b>Team</b>: showing your training to the other members — GDPR Art. 9(2)(a) (explicit consent). You can turn it off at any time.</li>
         </ul>
         <p>We do not use your data for marketing, never sell it, and use no tracking or advertising cookies.</p>
       </Section>
       <Section title="4. Who has access?">
-        <p>Only you and your coach, {COACH_NAME}. We use these processors to run the service:</p>
+        <p>Only you and your coach, {COACH_NAME}. If you turn on sharing under <b>Team</b>, the other paying members can see your first name, your completed training, the activities you share yourself and your streaks, and can give you 👏 and comment. Your mood, sleep, food, notes and reflections are never shared. We use these processors to run the service:</p>
         <ul>
           <li><b>Supabase</b> — database and login. Data is stored in the EU (Frankfurt).</li>
           <li><b>Netlify</b> — hosting of the app.</li>

@@ -343,3 +343,27 @@ a.brandbar img { height: 26px; }
 .compare tbody th { width: auto; hyphens: manual; font-size: 0.72rem; line-height: 1.3; }
 @media (min-width: 480px) { .compare tbody th { font-size: 0.82rem; } }
 .compare__name { overflow-wrap: normal; hyphens: manual; }
+
+/* Team feed */
+.activity { gap: 10px; }
+.activity--streak { border-color: color-mix(in srgb, #f39c12 45%, var(--line)); }
+.activity__head { display: flex; align-items: center; gap: 10px; }
+.activity__head > div { flex: 1; min-width: 0; }
+.activity__avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--feature-bg); color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.activity__more { background: none; border: none; color: var(--muted); font-size: 0.9rem; padding: 4px 6px; margin-left: auto; }
+.activity__body { display: flex; gap: 12px; align-items: flex-start; }
+.activity__icon { font-size: 1.8rem; line-height: 1; }
+.activity__body h3 { margin: 0; font-size: 1.02rem; color: var(--heading); }
+.activity__stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-weight: 700; font-size: 0.9rem; color: var(--heading); }
+.activity__note { margin: 6px 0 0; font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.activity__foot { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.activity__kudo, .activity__cmt { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 0.95rem; display: inline-flex; gap: 6px; align-items: center; color: var(--text); font-weight: 700; }
+.activity__kudo.is-on { background: color-mix(in srgb, #f39c12 18%, var(--surface)); border-color: #f39c12; }
+.activity__kudo:disabled { opacity: 0.6; }
+.activity__thread { display: flex; flex-direction: column; gap: 8px; }
+.activity__comment { display: flex; gap: 6px; align-items: baseline; font-size: 0.9rem; overflow-wrap: anywhere; }
+.activity__comment strong { color: var(--heading); }
+.activity__reply { display: flex; gap: 8px; }
+.activity__reply .input { padding: 10px 12px; }
+.activity__reply .btn { padding: 10px 14px; }
+.activity__nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

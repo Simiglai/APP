@@ -55,6 +55,7 @@ Hvis klientdata kommer i forkerte hænder: **anmeld til Datatilsynet inden 72 ti
 | **E-mails fra appen** | Bekræftelse, nulstilling af adgangskode | E-mail, navn | Klienter | Art. 6(1)(b) aftale | Resend (USA, SCC/DPF) | Logs i kort tid hos Resend |
 | **Venteliste / nyhedsbrev** | Lancering og tilbud | Navn, e-mail, sprog, kilde | Interesserede | Art. 6(1)(a) samtykke | Supabase (EU) | Til afmelding |
 | **Booking af samtale** | Afklaringssamtale | Navn, e-mail, tidspunkt | Interesserede/klienter | Art. 6(1)(b) før aftale | Calendly (USA) | Efter Calendlys indstillinger |
+| **Team-feed (frivillig deling)** | Motivation mellem medlemmer | Fornavn, gennemført træning, egne opslag (sport, tid, distance, tekst), stimer, 👏 og kommentarer | Klienter | Art. 9(2)(a) udtrykkeligt samtykke (slås til under Team, tidsstemplet i `profiles.share_consented_at`, kan slås fra) | Supabase (EU); synligt for betalende medlemmer | Til klienten sletter aktiviteten eller kontoen |
 | **Hosting af appen** | Drift | IP-adresse i serverlogs | Besøgende | Art. 6(1)(f) legitim interesse (drift og sikkerhed) | Netlify (USA, SCC/DPF) | Kort tid |
 
 **Tekniske og organisatoriske sikkerhedsforanstaltninger:** krypteret forbindelse (HTTPS); kryptering af data i hvile hos Supabase; adgang kun for klienten selv og coachen (row-level security); adgangskoder gemmes krypteret; 2FA på alle administratorkonti *(slå til — se 2c)*; ingen deling af data med tredjepart til markedsføring; sletning på klientens anmodning direkte i appen; daglig backup ved Supabase Pro *(anbefales)*.

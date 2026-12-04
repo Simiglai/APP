@@ -13,6 +13,9 @@ export const IconPartner = () => (
 export const IconMe = () => (
   <svg {...base} aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
 );
+export const IconTeam = () => (
+  <svg {...base} aria-hidden><circle cx="9" cy="8" r="3.2" /><circle cx="17" cy="9.5" r="2.6" /><path d="M3 20a6 6 0 0 1 12 0M14.5 15.2A5 5 0 0 1 21 20" /></svg>
+);
 export const IconMind = () => (
   <svg {...base} aria-hidden><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1z" /><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1" /></svg>
 );

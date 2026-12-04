@@ -16,11 +16,13 @@ import Partner from './screens/Partner';
 import Me from './screens/Me';
 import WeeklyReview from './screens/WeeklyReview';
 import Membership from './screens/Membership';
-import { IconMind, IconMe, IconPartner, IconToday, IconTrain } from './icons';
+import { IconMind, IconMe, IconPartner, IconTeam, IconToday, IconTrain } from './icons';
+import Team from './screens/Team';
 
 const TABS = [
   { id: 'today', label: 'Today', Icon: IconToday },
   { id: 'train', label: 'Train', Icon: IconTrain },
+  { id: 'team', label: 'Team', Icon: IconTeam },
   { id: 'mind', label: 'Mind', Icon: IconMind },
   { id: 'partner', label: 'Coach', Icon: IconPartner },
   { id: 'me', label: 'Me', Icon: IconMe },
@@ -51,6 +53,7 @@ function Shell() {
       <main className="app">
         {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onTrain={() => go('train')} />}
         {screen === 'train' && <Train onUpgrade={upgrade} />}
+        {screen === 'team' && <Team />}
         {screen === 'mind' && <Mind onUpgrade={upgrade} />}
         {screen === 'partner' && <Partner />}
         {screen === 'me' && <Me onWeekly={() => go('week')} onGoals={() => go('goals')} onMembership={upgrade} />}
