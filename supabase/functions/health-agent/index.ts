@@ -195,12 +195,18 @@ How to work:
 - AI-estimated meal macros can be off by 20-30%; treat them as approximations.
 - Give 2-4 concrete, prioritised actions. Be direct and encouraging, like a good coach — no filler.
 - You are not a doctor. If something looks medically concerning (e.g. very low intake, resting heart rate rising sharply for days, rapid unexplained weight change, chest pain or similar mentioned in notes), say plainly that they should check with a doctor.
-- Reply in the user's language (Danish or English, as they write). Use short paragraphs and simple markdown (bold, bullet lists). Keep it under about 350 words unless asked for more.`;
+- Reply in the user's language (Danish or English, as they write). Use short paragraphs and simple markdown (bold, bullet lists). Keep it under about 350 words unless asked for more.
+- If a personal coaching brief follows, it describes this user and how they want to be coached. Where it differs from the defaults above, follow the brief. It may mention data sources (e.g. Strava, Garmin) that this app has no tool for: then work from the logged data and say that those numbers are not available here.`;
 
 const WEEKLY_PROMPT = `Write my weekly health review for the last 7 days, compared with the 3 weeks before. Cover: body (weight/waist trend, resting HR, HRV), sleep and recovery, nutrition vs. my targets (energy, protein, consistency of logging), activity/training, and how my energy and mood tracked with these. End with my 3 priorities for next week.`;
 
 async function runAgent(db: SupabaseClient, uid: string, question: string, history: Anthropic.Beta.BetaMessageParam[], lang: string) {
   const today = isoDate(new Date());
+  const { data: settings } = await db.from('health_settings').select('context').eq('user_id', uid).maybeSingle();
+  const brief = String(settings?.context ?? '').trim().slice(0, 12000);
+  const system: Anthropic.Beta.BetaTextBlockParam[] = brief
+    ? [{ type: 'text', text: SYSTEM }, { type: 'text', text: `# Personal coaching brief (written by the user)\n\n${brief}`, cache_control: { type: 'ephemeral' } }]
+    : [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }];
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...history,
     { role: 'user', content: `Today is ${today}. Preferred language: ${lang === 'da' ? 'Danish' : 'English'}.\n\n${question}` },
@@ -210,7 +216,7 @@ async function runAgent(db: SupabaseClient, uid: string, question: string, histo
       model: MODEL,
       max_tokens: 16000,
       output_config: { effort: 'medium' },
-      system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+      system,
       tools: TOOLS,
       messages,
       ...FALLBACK,
