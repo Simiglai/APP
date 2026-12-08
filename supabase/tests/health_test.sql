@@ -67,3 +67,21 @@ do $$ begin
 end $$;
 reset role;
 select 'plan & labs tests passed' as result;
+-- Strava: activities are readable only by their owner and written only by the server; tokens are never readable
+insert into health_activities (id, user_id, date, start_local, sport_type, name, kcal)
+  values (1, '11111111-1111-1111-1111-111111111111', '2026-12-07', '2026-12-07 16:13', 'Run', '4x4', 764);
+insert into strava_connections (user_id, access_token, refresh_token) values ('11111111-1111-1111-1111-111111111111', 'a', 'r');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from health_activities) = 1, 'owner cannot read activities';
+  assert (select count(*) from strava_connections) = 0, 'tokens readable from the browser';
+  begin
+    insert into health_activities (id, user_id, date, start_local, sport_type) values (2, auth.uid(), '2026-12-08', '2026-12-08 08:00', 'Run');
+    raise exception 'clients must not write activities directly';
+  exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin assert (select count(*) from health_activities) = 0, 'activities leaked'; end $$;
+reset role;
+select 'strava tests passed' as result;

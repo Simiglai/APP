@@ -52,6 +52,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   { name: 'get_trends', description: 'Pre-computed statistics per metric over a range: count, average, min, max, first/last value, and the linear trend per week. Use this for "is X going up/down" questions instead of eyeballing raw rows.', input_schema: RANGE },
   { name: 'get_supplements', description: 'The user’s supplement plan (name, dose, time slot, note, paused or not) and which supplements were ticked off as taken on each day in the range, with adherence per day. Slots: morning (with fatty breakfast), prerun (30-60 min before activity), lunch (with food), afternoon (iron, alone), evening (before bed).', input_schema: RANGE },
   { name: 'get_training_plan', description: 'The planned training per day (day type rest/easy/hard/hardplus/long and the sessions), the nutrition phase each day falls in (build muscle / cut fat / maintain, with the intended weekly weight change) and that day’s calorie and macro targets. Use it to judge intake against the right target for each day and weight trend against the phase goal.', input_schema: RANGE },
+  { name: 'get_activities', description: 'Training activities synced from Strava (runs, strength, rides, etc.): date, start time, sport, name and description, moving/elapsed time (s), distance (m), elevation (m), Strava kcal estimate, avg/max heart rate, avg power, relative effort and workout type (run: 1 race, 2 long run, 3 workout), plus per day the actual day type and training kcal. Use it to compare training load with intake and to spot missed sessions. No lap/rep data.', input_schema: RANGE },
   { name: 'get_labs', description: 'All lab results (blood tests, mineral tests, fatty-acid profile, sweat test) with reference ranges and personal targets, plus upcoming and done retest reminders. Not date-filtered.', input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false } },
   { name: 'get_goals', description: 'Long-term goals (with area, why, target date, milestones) and the nutrition targets + personal context the user set.', input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false } },
 ];
@@ -140,20 +141,76 @@ async function getSupplements(db: SupabaseClient, uid: string, from: string, to:
   };
 }
 
+// ── actual day type from Strava activities — keep in sync with src/lib/activities.ts ──
+type Act = { date: string; sport_type: string; name: string; moving_time_s: number | null; distance_m: number | null; kcal: number | null; relative_effort: number | null; workout_type: number | null };
+const RUN = /Run$/;
+const QUALITY = /interval|4x4|threshold|tempo|20\/20|speed|fartlek|hill|bakke|tærskel|stair master/i;
+const NOT_TRAINING = /sauna|yoga|stretch|meditation/i;
+const movingS = (a: Act) => {
+  const s = a.moving_time_s ?? 0;
+  return s > 6 * 3600 && (s > 0 ? Number(a.distance_m ?? 0) / s : 0) < 0.3 ? 0 : s;
+};
+const trainingKcal = (acts: Act[]) => acts.filter((a) => !NOT_TRAINING.test(a.name) && !NOT_TRAINING.test(a.sport_type)).reduce((s, a) => s + (a.kcal ?? 0), 0);
+function actualDayType(acts: Act[]): string | null {
+  if (!acts.length) return null;
+  const runs = acts.filter((a) => RUN.test(a.sport_type));
+  const runKm = runs.reduce((s, a) => s + Number(a.distance_m ?? 0), 0) / 1000;
+  const runMin = runs.reduce((s, a) => s + movingS(a), 0) / 60;
+  if (runKm >= 20 || runMin >= 110) return 'long';
+  const quality = runs.filter((a) => a.workout_type === 3 || QUALITY.test(a.name) || (a.relative_effort ?? 0) >= 30);
+  if (quality.some((a) => (a.relative_effort ?? 0) >= 75 && (a.relative_effort ?? 0) < 1000)) return 'hardplus';
+  const kcal = trainingKcal(acts);
+  if (quality.length) return kcal >= 2000 ? 'long' : 'hard';
+  if (kcal >= 2000) return 'long';
+  if (kcal >= 1200) return 'hard';
+  return kcal >= 300 ? 'easy' : 'rest';
+}
+const ACT_COLS = 'date, start_local, sport_type, name, description, moving_time_s, elapsed_time_s, distance_m, elevation_m, kcal, avg_hr, max_hr, avg_watts, relative_effort, workout_type';
+const byDate = (acts: Act[]) => acts.reduce<Record<string, Act[]>>((m, a) => ((m[a.date] ??= []).push(a), m), {});
+
 async function getTrainingPlan(db: SupabaseClient, uid: string, from: string, to: string) {
-  const [{ data: plan, error }, { data: phases }] = await Promise.all([
+  const [{ data: plan, error }, { data: phases }, { data: acts }] = await Promise.all([
     db.from('health_training_plan').select('date, day_type, sessions').eq('user_id', uid).gte('date', from).lte('date', to).order('date'),
     db.from('health_phases').select('kind, start_date, end_date, weekly_change_kg_min, weekly_change_kg_max, targets, note').eq('user_id', uid).lte('start_date', to).gte('end_date', from).order('start_date'),
+    db.from('health_activities').select(ACT_COLS).eq('user_id', uid).gte('date', from).lte('date', to),
   ]);
   if (error) throw error;
   const phaseOf = (d: string) => (phases ?? []).find((p: Row) => String(p.start_date) <= d && String(p.end_date) >= d) as Row | undefined;
+  const actsBy = byDate((acts ?? []) as Act[]);
+  const planBy = new Map((plan ?? []).map((d: Row) => [String(d.date), d]));
+  const dates = [...new Set([...planBy.keys(), ...Object.keys(actsBy)])].sort();
   return {
     phases: (phases ?? []).map(({ targets: _t, ...p }: Row) => p),
-    days: (plan ?? []).map((d: Row) => {
-      const ph = phaseOf(String(d.date));
-      return { ...d, phase: ph?.kind ?? null, targets: (ph?.targets as Record<string, unknown> | undefined)?.[String(d.day_type)] ?? null };
+    days: dates.map((date) => {
+      const p = planBy.get(date);
+      const a = actsBy[date] ?? [];
+      const actual = actualDayType(a);
+      const type = actual ?? (p?.day_type as string | undefined) ?? 'easy';
+      const ph = phaseOf(date);
+      return {
+        date,
+        planned_day_type: p?.day_type ?? null,
+        planned_sessions: p?.sessions ?? null,
+        actual_day_type: actual,
+        strava_training_kcal: a.length ? trainingKcal(a) : null,
+        day_type_used_for_targets: type,
+        phase: ph?.kind ?? null,
+        targets: (ph?.targets as Record<string, unknown> | undefined)?.[type] ?? null,
+      };
     }),
-    note: 'Days without a plan inside a phase use the easy-day targets.',
+    note: 'When Strava activities exist for a day, the actual day type sets the targets; otherwise the plan does. Days with neither use the easy-day targets. A past planned day with no activity may be a missed session or an unrecorded one: ask rather than assume.',
+  };
+}
+
+async function getActivities(db: SupabaseClient, uid: string, from: string, to: string) {
+  const { data, error } = await db.from('health_activities').select(ACT_COLS).eq('user_id', uid).gte('date', from).lte('date', to).order('start_local');
+  if (error) throw error;
+  const acts = (data ?? []) as (Act & Row)[];
+  const days = Object.entries(byDate(acts)).map(([date, a]) => ({ date, actual_day_type: actualDayType(a), training_kcal: trainingKcal(a), activities: a.length }));
+  return {
+    source: 'Strava (synced). kcal are Strava estimates; avg_hr/max_hr/avg_watts only when the device recorded them. Lap/rep data is not synced.',
+    activities: acts,
+    days,
   };
 }
 
@@ -175,6 +232,7 @@ async function runTool(db: SupabaseClient, uid: string, name: string, input: { f
     case 'get_trends': return getTrends(db, uid, from, to);
     case 'get_supplements': return getSupplements(db, uid, from, to);
     case 'get_training_plan': return getTrainingPlan(db, uid, from, to);
+    case 'get_activities': return getActivities(db, uid, from, to);
     case 'get_labs': return getLabs(db, uid);
     case 'get_goals': return getGoals(db, uid);
     default: throw new Error(`Unknown tool ${name}`);
@@ -188,7 +246,7 @@ How to work:
 - Look at the data before answering: call the tools you need (you may call several at once). Use get_trends for trend questions.
 - Ground every claim in the user's numbers, and say how much data it rests on (e.g. "based on 9 of the last 14 days"). If data is missing or too sparse, say so and tell them exactly what to log.
 - Look for relationships across sources — e.g. sleep vs. energy, protein vs. training days, weekend vs. weekday intake, weight trend vs. calorie average.
-- Judge each day's intake against that day's targets from get_training_plan (they change with the day type and phase), not a single average.
+- Judge each day's intake against that day's targets from get_training_plan (they change with the day type and phase), not a single average. Where Strava activities exist, the actual day type sets the targets; flag days where a hard or long session was done but carbs or energy fell short.
 - For body weight, use weekly averages of morning weigh-ins and compare the weekly change with the phase goal (weekly_change_kg_min/max). If it is off for 2+ weeks, suggest a concrete calorie adjustment (usually ±150-250 kcal/day, taken mostly from rest and easy days).
 - Use lab results (get_labs) when relevant: e.g. low ferritin means extra care with long calorie deficits and iron timing; mention retests that are due.
 - When supplements are relevant, check their timing rules (iron alone and away from zinc/magnesium/calcium/coffee; fat-soluble ones with a fatty meal; collagen + vitamin C 30-60 min before activity) and note that supplement advice is not medical advice.
@@ -196,7 +254,7 @@ How to work:
 - Give 2-4 concrete, prioritised actions. Be direct and encouraging, like a good coach — no filler.
 - You are not a doctor. If something looks medically concerning (e.g. very low intake, resting heart rate rising sharply for days, rapid unexplained weight change, chest pain or similar mentioned in notes), say plainly that they should check with a doctor.
 - Reply in the user's language (Danish or English, as they write). Use short paragraphs and simple markdown (bold, bullet lists). Keep it under about 350 words unless asked for more.
-- If a personal coaching brief follows, it describes this user and how they want to be coached. Where it differs from the defaults above, follow the brief. It may mention data sources (e.g. Strava, Garmin) that this app has no tool for: then work from the logged data and say that those numbers are not available here.`;
+- If a personal coaching brief follows, it describes this user and how they want to be coached. Where it differs from the defaults above, follow the brief. Strava activities are available through get_activities (summary per activity, no laps or Garmin running dynamics); for anything beyond that, say it is not available here.`;
 
 const WEEKLY_PROMPT = `Write my weekly health review for the last 7 days, compared with the 3 weeks before. Cover: body (weight/waist trend, resting HR, HRV), sleep and recovery, nutrition vs. my targets (energy, protein, consistency of logging), activity/training, and how my energy and mood tracked with these. End with my 3 priorities for next week.`;
 

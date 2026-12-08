@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { supabase } from '../lib/supabase';
 import { addDays, prettyDate, todayKey } from '../lib/dates';
 import { Card } from '../ui';
+import { actualDayType, duringRunCarbs, fmtDuration, trainingKcal, type Activity } from '../lib/activities';
 
 /** Training plan, nutrition phases (build / cut) and lab results for the health agent. */
 
@@ -24,26 +25,52 @@ export const dayTypeLabel = (d: DayType) => {
 };
 const PHASE_LABEL = { build: 'Build muscle', cut: 'Cut fat', maintain: 'Maintain' } as const;
 
-/** The plan, phase and targets for one day. Days without a plan count as easy days within a phase. */
-export function useDayPlan(userId: string, date: string) {
-  const [state, setState] = useState<{ plan: PlanDay | null; phase: Phase | null }>({ plan: null, phase: null });
+/**
+ * The plan, phase and targets for one day. Once Strava activities are synced for the day, what was actually
+ * done sets the day type (and so the targets); before that, the plan does. Days with neither count as easy.
+ */
+export function useDayPlan(userId: string, date: string, refresh = 0) {
+  const [state, setState] = useState<{ plan: PlanDay | null; phase: Phase | null; activities: Activity[] }>({ plan: null, phase: null, activities: [] });
   useEffect(() => {
     Promise.all([
       supabase.from('health_training_plan').select('date, day_type, sessions').eq('user_id', userId).eq('date', date).maybeSingle(),
       supabase.from('health_phases').select('*').eq('user_id', userId).lte('start_date', date).gte('end_date', date).order('start_date', { ascending: false }).limit(1),
-    ]).then(([{ data: plan }, { data: phases }]) => setState({ plan: (plan as PlanDay) ?? null, phase: ((phases as Phase[]) ?? [])[0] ?? null }));
-  }, [userId, date]);
-  const type: DayType = state.plan?.day_type ?? 'easy';
+      supabase.from('health_activities').select('id, date, start_local, sport_type, name, moving_time_s, distance_m, kcal, avg_hr, relative_effort, workout_type').eq('user_id', userId).eq('date', date).order('start_local'),
+    ]).then(([{ data: plan }, { data: phases }, { data: acts }]) =>
+      setState({ plan: (plan as PlanDay) ?? null, phase: ((phases as Phase[]) ?? [])[0] ?? null, activities: (acts as Activity[]) ?? [] }));
+  }, [userId, date, refresh]);
+  const actual = actualDayType(state.activities);
+  const type: DayType = actual ?? state.plan?.day_type ?? 'easy';
   const targets = state.phase?.targets?.[type] ?? null;
-  return { ...state, type, targets };
+  return { ...state, type, actual, targets };
 }
 
-/** Card at the top of the Log tab: today's training, day type and phase. */
-export function DayPlanCard({ plan, phase, type }: { plan: PlanDay | null; phase: Phase | null; type: DayType }) {
-  if (!plan && !phase) return null;
+/** Card at the top of the Log tab: planned vs. actual training, day type and phase. */
+export function DayPlanCard({ plan, phase, type, actual, activities }: { plan: PlanDay | null; phase: Phase | null; type: DayType; actual: DayType | null; activities: Activity[] }) {
+  if (!plan && !phase && !activities.length) return null;
+  const fuel = duringRunCarbs(activities);
   return (
-    <Card title={plan ? dayTypeLabel(type) : t('No training planned')} hint={phase ? `${t(PHASE_LABEL[phase.kind])} · ${prettyDate(phase.start_date)} – ${prettyDate(phase.end_date)}` : undefined}>
-      {plan?.sessions && <p className="small" style={{ margin: 0 }}>{plan.sessions}</p>}
+    <Card title={plan || actual ? dayTypeLabel(type) : t('No training planned')} hint={phase ? `${t(PHASE_LABEL[phase.kind])} · ${prettyDate(phase.start_date)} – ${prettyDate(phase.end_date)}` : undefined}>
+      {plan?.sessions && <p className="small" style={{ margin: 0 }}>{t('Planned')}: {plan.sessions}</p>}
+      {activities.length > 0 && (
+        <>
+          <ul className="activity-list">
+            {activities.map((a) => (
+              <li key={a.id}>
+                <span>{a.name}</span>
+                <small className="muted">
+                  {[fmtDuration(a.moving_time_s), a.distance_m ? `${(a.distance_m / 1000).toFixed(1)} km` : '', a.kcal ? `${a.kcal} kcal` : ''].filter(Boolean).join(' · ')}
+                </small>
+              </li>
+            ))}
+          </ul>
+          <small className="muted">
+            {t('Strava: {kcal} kcal in training', { kcal: trainingKcal(activities).toLocaleString() })}
+            {actual && plan && actual !== plan.day_type ? ` · ${t('planned {planned} — targets follow what you did', { planned: dayTypeLabel(plan.day_type) })}` : ''}
+          </small>
+          {fuel && <small className="muted">{t('During the run: {min}–{max} g carbs ({h} h × 60–90 g)', { min: fuel.min, max: fuel.max, h: fuel.hours.toFixed(1) })}</small>}
+        </>
+      )}
       {phase?.note && <small className="muted">{phase.note}</small>}
     </Card>
   );

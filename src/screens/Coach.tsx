@@ -48,7 +48,7 @@ const flags = (c: ClientRow) => {
 export default function Coach() {
   const [clients, setClients] = useState<ClientRow[] | null>(null);
   const [open, setOpen] = useState<ClientRow | null>(null);
-  const [tab, setTab] = useState<'clients' | 'workouts' | 'events' | 'waitlist' | 'health'>('clients');
+  const [tab, setTab] = useState<'clients' | 'workouts' | 'events' | 'waitlist' | 'health'>(() => (new URLSearchParams(location.search).has('strava') ? 'health' : 'clients'));
   const { userId } = useStore();
 
   const load = useCallback(async () => {

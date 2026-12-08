@@ -46,8 +46,10 @@ const guessMeal = (): MealType => {
 const errText = (e: unknown) => (e instanceof Error ? t(e.message) : t('Something went wrong — please try again.'));
 
 export default function Health({ userId }: { userId: string }) {
-  const [tab, setTab] = useState<'today' | 'supps' | 'labs' | 'trends' | 'agent' | 'setup'>('today');
+  const stravaReturn = useMemo(() => new URLSearchParams(location.search).get('strava'), []);
+  const [tab, setTab] = useState<'today' | 'supps' | 'labs' | 'trends' | 'agent' | 'setup'>(stravaReturn ? 'setup' : 'today');
   const [settings, setSettings] = useState<Settings>(emptySettings);
+  const strava = useStrava();
 
   useEffect(() => {
     supabase.from('health_settings').select('*').eq('user_id', userId).maybeSingle().then(({ data }) => data && setSettings({ ...emptySettings, ...data }));
@@ -62,23 +64,23 @@ export default function Health({ userId }: { userId: string }) {
           </button>
         ))}
       </div>
-      {tab === 'today' && <LogTab userId={userId} settings={settings} />}
+      {tab === 'today' && <LogTab userId={userId} settings={settings} refresh={strava.version} />}
       {tab === 'supps' && <Supplements userId={userId} />}
       {tab === 'labs' && <LabsTab userId={userId} />}
       {tab === 'trends' && <TrendsTab userId={userId} settings={settings} />}
       {tab === 'agent' && <AgentTab userId={userId} />}
-      {tab === 'setup' && <SetupTab userId={userId} settings={settings} onSaved={setSettings} />}
+      {tab === 'setup' && <SetupTab userId={userId} settings={settings} onSaved={setSettings} strava={strava} stravaReturn={stravaReturn} />}
     </>
   );
 }
 
 // ───────────────────────────── Log: metrics + meals for one day ─────────────────────────────
-function LogTab({ userId, settings }: { userId: string; settings: Settings }) {
+function LogTab({ userId, settings, refresh }: { userId: string; settings: Settings; refresh: number }) {
   const [date, setDate] = useState(todayKey());
   const [m, setM] = useState<Metrics>(emptyMetrics(date));
   const [meals, setMeals] = useState<Meal[]>([]);
   const [saved, setSaved] = useState('');
-  const day = useDayPlan(userId, date);
+  const day = useDayPlan(userId, date, refresh);
 
   const load = useCallback(async () => {
     const { start, end } = localDayBounds(date);
@@ -122,7 +124,7 @@ function LogTab({ userId, settings }: { userId: string; settings: Settings }) {
         <button className="btn btn--link" disabled={date >= todayKey()} onClick={() => setDate(addDays(date, 1))}>{t('Next')} ›</button>
       </div>
 
-      <DayPlanCard plan={day.plan} phase={day.phase} type={day.type} />
+      <DayPlanCard plan={day.plan} phase={day.phase} type={day.type} actual={day.actual} activities={day.activities} />
 
       <Card title={t('Nutrition')} hint={t('{n} meals logged', { n: meals.length })}>
         <Macro label={t('Energy')} value={totals.kcal} target={day.targets?.kcal ?? settings.kcal_target} unit="kcal" />
@@ -521,7 +523,7 @@ function Markdown({ text }: { text: string }) {
 }
 
 // ───────────────────────────── Setup: targets, context, Apple Health ─────────────────────────────
-function SetupTab({ userId, settings, onSaved }: { userId: string; settings: Settings; onSaved: (s: Settings) => void }) {
+function SetupTab({ userId, settings, onSaved, strava, stravaReturn }: { userId: string; settings: Settings; onSaved: (s: Settings) => void; strava: Strava; stravaReturn: string | null }) {
   const [s, setS] = useState(settings);
   const [msg, setMsg] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
@@ -563,6 +565,7 @@ function SetupTab({ userId, settings, onSaved }: { userId: string; settings: Set
 
   return (
     <>
+      <StravaCard strava={strava} returned={stravaReturn} />
       <PlanEditor userId={userId} />
 
       <Card title={t('Targets')} hint={t('Used on days outside a phase. Inside a phase, the day type sets the targets.')}>
@@ -592,10 +595,102 @@ function SetupTab({ userId, settings, onSaved }: { userId: string; settings: Set
         </label>
         {progress !== null && <><Progress value={progress} /><small className="muted">{t('Reading… {p}%', { p: Math.round(progress * 100) })}</small></>}
         {importMsg && <p className="small">{importMsg}</p>}
-        <small className="muted">{t('Garmin, Oura and Whoop: coming next. Until then, their apps can sync into Apple Health.')}</small>
+        <small className="muted">{t('Garmin: connect it to Strava (Garmin Connect → Connected apps) — workouts then arrive here through Strava.')}</small>
       </Card>
 
       <p className="muted small">{t('Your health data is private to your account. Questions and meal photos are sent to Anthropic’s Claude API for analysis.')}</p>
     </>
+  );
+}
+
+// ───────────────────────────── Strava ─────────────────────────────
+type StravaStatus = { configured: boolean; connected: boolean; athlete: string; last_sync_at: string | null };
+type Strava = ReturnType<typeof useStrava>;
+const SYNC_EVERY_MS = 20 * 60_000;
+
+/** Strava status + sync. Syncs on open when the last sync is older than 20 minutes; `version` bumps after each sync. */
+function useStrava() {
+  const [status, setStatus] = useState<StravaStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [version, setVersion] = useState(0);
+
+  const sync = useCallback(async (quiet = false) => {
+    setBusy(true);
+    if (!quiet) setMsg('');
+    try {
+      const r = await callFunction<{ synced: number; more?: boolean }>('strava', { action: 'sync' });
+      if (!quiet || r.synced) setMsg(t('{n} activities synced ✓', { n: r.synced }) + (r.more ? ` ${t('More are coming on the next sync.')}` : ''));
+      setStatus((s) => (s ? { ...s, last_sync_at: new Date().toISOString() } : s));
+      setVersion((v) => v + 1);
+    } catch (e) {
+      if (!quiet) setMsg(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    callFunction<StravaStatus>('strava', { action: 'status' })
+      .then((s) => {
+        setStatus(s);
+        if (s.connected && (!s.last_sync_at || Date.now() - Date.parse(s.last_sync_at) > SYNC_EVERY_MS)) sync(true);
+      })
+      .catch(() => setStatus({ configured: false, connected: false, athlete: '', last_sync_at: null }));
+  }, [sync]);
+
+  const connect = async () => {
+    setBusy(true);
+    try {
+      const { url } = await callFunction<{ url: string }>('strava', { action: 'connect' });
+      location.href = url;
+    } catch (e) {
+      setMsg(errText(e));
+      setBusy(false);
+    }
+  };
+  const disconnect = async () => {
+    if (!confirm(t('Disconnect Strava? Synced activities stay until you delete them.'))) return;
+    await callFunction('strava', { action: 'disconnect' }).catch(() => null);
+    setStatus((s) => (s ? { ...s, connected: false, athlete: '' } : s));
+  };
+  return { status, busy, msg, version, sync, connect, disconnect };
+}
+
+const RETURN_MSG: Record<string, string> = {
+  connected: 'Strava connected ✓',
+  denied: 'Strava was not connected — access was declined.',
+  scope: 'Tick “View data about your private activities” too — the agent needs your activities.',
+  expired: 'The Strava link expired — try again.',
+  error: 'Strava could not be connected — try again.',
+};
+
+function StravaCard({ strava, returned }: { strava: Strava; returned: string | null }) {
+  const { status, busy, msg } = strava;
+  useEffect(() => {
+    if (returned) history.replaceState(null, '', location.pathname); // drop ?strava=… from the address bar
+  }, [returned]);
+  if (!status) return null;
+  return (
+    <Card title="Strava" hint={t('Your activities set the day type, so the macro targets follow the training you actually did.')}>
+      {returned && RETURN_MSG[returned] && <p className="small">{t(RETURN_MSG[returned])}</p>}
+      {!status.configured ? (
+        <small className="muted">{t('Strava is not set up on the server yet.')}</small>
+      ) : status.connected ? (
+        <>
+          <p className="small" style={{ margin: 0 }}>
+            {t('Connected{name}', { name: status.athlete ? ` — ${status.athlete}` : '' })}
+            {status.last_sync_at && <span className="muted"> · {t('last sync {time}', { time: new Date(status.last_sync_at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) })}</span>}
+          </p>
+          <div className="row">
+            <button className="btn" disabled={busy} onClick={() => strava.sync()}>{busy ? t('Syncing…') : t('Sync now')}</button>
+            <button className="btn btn--link danger" onClick={strava.disconnect}>{t('Disconnect')}</button>
+          </div>
+        </>
+      ) : (
+        <button className="btn strava-btn" disabled={busy} onClick={strava.connect}>{t('Connect with Strava')}</button>
+      )}
+      {msg && <small className="muted">{msg}</small>}
+    </Card>
   );
 }

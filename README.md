@@ -96,6 +96,21 @@ Coach dashboard → **My health** (Patrick's own account for now). Code: `src/sc
 - Tests: `supabase/tests/health_test.sql` (run after the migrations, like `rls_test.sql`).
 - Next: Garmin / Oura / Whoop sync. Until then their apps can write into Apple Health.
 
+### Strava
+
+Setup → **Strava** connects the account (OAuth). Activities sync on open (every 20 min at most) and with **Sync now**.
+Synced activities set each day's **actual day type** (`src/lib/activities.ts`, mirrored in the health agent), so the macro
+targets follow the training actually done; before anything is synced, the plan sets the day type. The agent reads them
+with `get_activities`. Garmin reaches the app through Strava (Garmin Connect → Connected apps → Strava).
+
+Code: `supabase/functions/strava/` (deploy with `verify_jwt = false`: Strava's OAuth redirect carries no JWT; the POST actions check it),
+migration `20261208010000_strava.sql` (`health_activities`; `strava_connections` holds tokens and has no RLS policies, so only the function can read it).
+
+One-time setup:
+1. strava.com/settings/api → create an app. **Authorization Callback Domain**: `olpjikegieacdcqzenvn.supabase.co`.
+2. Supabase → Edge Functions → Secrets: `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` (optional `APP_URL`, default `https://app.patricksimiglai.com`).
+3. Strava's API terms require the "Connect with Strava" button and "Powered by Strava" attribution before opening this to clients, and limit new apps to one athlete until Strava reviews them.
+
 ## Workout library
 
 Coach dashboard → **Workouts**: add workouts (title, category strength/mobility/recovery, minutes, level, description, video link from YouTube — upload as *Unlisted* — Vimeo or an MP4 URL), hide/publish, and pick the workout of the day for the next 7 days. Days without a pick rotate through the library (Mon strength, Tue mobility, Wed strength, Thu recovery, Fri strength, Sat mobility, Sun recovery). Clients see it in the daily check-in and in the Train tab; “Done ✓” logs it as the day's training. Tables `workouts` and `workout_schedule` (RLS: any active plan can watch published workouts; only the coach edits). Test: `scripts/library_test.cjs`.
