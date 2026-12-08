@@ -721,6 +721,7 @@ export const DA: Record<string, string> = {
   'Build muscle': 'Opbyg muskler',
   'Cut fat': 'Fedttab',
   'Maintain': 'Vedligehold',
+  'Performance': 'Præstation',
   'No training planned': 'Ingen træning planlagt',
   'Next 3 weeks. Change the day type if a session moves — the day’s targets follow.': 'De næste 3 uger. Skift dagtype, hvis et pas flytter — dagens mål følger med.',
   'No plan yet.': 'Ingen plan endnu.',

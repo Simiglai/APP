@@ -23,7 +23,7 @@ export const dayTypeLabel = (d: DayType) => {
   const x = DAY_TYPES.find((y) => y.id === d)!;
   return `${x.icon} ${t(x.label)}`;
 };
-const PHASE_LABEL = { build: 'Build muscle', cut: 'Cut fat', maintain: 'Maintain' } as const;
+const PHASE_LABEL = { build: 'Build muscle', cut: 'Cut fat', maintain: 'Performance' } as const;
 
 /**
  * The plan, phase and targets for one day. Once Strava activities are synced for the day, what was actually
