@@ -14,7 +14,7 @@ export const TRAININGPEAKS_URL = 'https://app.trainingpeaks.com';
  * - Every plan: the "Train with Patrick" video library + workout of the day.
  * - Perform / Elite: their personal program lives in TrainingPeaks (planned by the coach there).
  */
-export default function Train({ onUpgrade }: { onUpgrade: () => void }) {
+export default function Train({ onUpgrade }: { onUpgrade?: () => void }) {
   const { getDay, activeTier, state } = useStore();
   const personal = hasFeature(activeTier, 'training');
   const [open, setOpen] = useState<string | null>(null);

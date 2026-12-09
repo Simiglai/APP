@@ -1,4 +1,5 @@
 import { getLang, t } from '../i18n';
+import { IS_NATIVE, WEB_URL } from '../lib/native';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { COACH_NAME, LEGAL_VERSION, defaultCurrency } from '../config';
@@ -6,7 +7,8 @@ import { PRIVACY_PATH, TERMS_PATH } from './Legal';
 import { BrandLogo, LegalLinks } from '../ui';
 
 export default function Auth() {
-  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signup');
+  // the store apps are for existing members: they open on log in, without sign-up
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(IS_NATIVE ? 'signin' : 'signup');
   const [sent, setSent] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -36,7 +38,7 @@ export default function Auth() {
     }
     const { error } =
       mode === 'reset'
-        ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin })
+        ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: WEB_URL })
         : await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) setError(friendly(error.message));
@@ -108,9 +110,13 @@ export default function Auth() {
           {busy ? '…' : mode === 'signup' ? t('Create account') : mode === 'reset' ? t('Send reset link') : t('Log in')}
         </button>
       </form>
-      <button className="btn btn--link" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); setSent(false); }}>
-        {mode === 'signup' ? t('Already have an account? Log in') : t('New here? Create an account')}
-      </button>
+      {IS_NATIVE ? (
+        mode === 'reset' && <button className="btn btn--link" onClick={() => { setMode('signin'); setError(''); setSent(false); }}>{t('Back to log in')}</button>
+      ) : (
+        <button className="btn btn--link" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); setSent(false); }}>
+          {mode === 'signup' ? t('Already have an account? Log in') : t('New here? Create an account')}
+        </button>
+      )}
       {mode === 'signin' && (
         <button className="btn btn--link" onClick={() => { setMode('reset'); setError(''); }}>{t("Forgot your password?")}</button>
       )}

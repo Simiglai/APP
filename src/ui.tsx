@@ -2,6 +2,7 @@ import { t } from './i18n';
 import type { ReactNode } from 'react';
 import { formatPrice } from './config';
 import { useStore } from './lib/store';
+import { CAN_BUY } from './lib/native';
 import { COMPARISON, PLANS, planCurrency, planFor, priceLabel, type Feature, type Plan } from './lib/plans';
 import type { Currency } from './config';
 
@@ -84,15 +85,19 @@ export function BrandLogo({ variant = 'mark', className }: { variant?: 'mark' | 
 }
 
 /** Shown in place of a feature the client's plan does not include. */
-export function Locked({ feature, title, children, onUpgrade }: { feature: Feature; title: string; children?: ReactNode; onUpgrade: () => void }) {
+export function Locked({ feature, title, children, onUpgrade }: { feature: Feature; title: string; children?: ReactNode; onUpgrade?: () => void }) {
   const plan = planFor(feature);
   const { state } = useStore();
   return (
     <section className="card card--accent locked">
-      <span className="tag tag--plan">{plan.name} · {priceLabel(plan, state.profile.currency)}</span>
+      <span className="tag tag--plan">{CAN_BUY ? `${plan.name} · ${priceLabel(plan, state.profile.currency)}` : plan.name}</span>
       <h2 className="locked__title">{title}</h2>
       {children && <div className="locked__body">{children}</div>}
-      <button className="btn btn--invert" onClick={onUpgrade}>{t('Unlock with {plan}', { plan: plan.name })}</button>
+      {CAN_BUY && onUpgrade ? (
+        <button className="btn btn--invert" onClick={onUpgrade}>{t('Unlock with {plan}', { plan: plan.name })}</button>
+      ) : (
+        <p className="small">{t('Included in {plan}.', { plan: plan.name })}</p>
+      )}
     </section>
   );
 }

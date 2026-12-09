@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { COACH_NAME } from '../config';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../lib/store';
 import { todayKey } from '../lib/dates';
@@ -93,6 +94,21 @@ export default function Team() {
     setItems((xs) => xs.filter((x) => x.id !== a.id));
   };
 
+  // moderation: report → coach gets it in the chat; block → that member's posts and comments disappear for you
+  const report = async (activity: string | null, comment: string | null) => {
+    if (!confirm(t('Report this to {coach}? It will be reviewed and removed if it breaks the team rules.', { coach: COACH_NAME }))) return;
+    const { error } = await supabase.rpc('report_content', { activity, comment });
+    alert(error ? t('Something went wrong — please try again.') : t('Thanks. {coach} has been told.', { coach: COACH_NAME }));
+  };
+  const block = async (a: Activity) => {
+    if (!confirm(t('Block {name}? You won’t see their posts or comments any more.', { name: a.name || t('Team member') }))) return;
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return;
+    const { error } = await supabase.from('team_blocks').insert({ user_id: data.user.id, blocked_id: a.user_id });
+    if (error) return setError(error.message);
+    setItems((xs) => xs.filter((x) => x.user_id !== a.user_id));
+  };
+
   const firstName = state.profile.name.split(' ')[0];
 
   return (
@@ -106,6 +122,7 @@ export default function Team() {
         <Card accent>
           <h2 style={{ margin: 0, color: '#fff' }}>{t('Share your training with the team')}</h2>
           <p style={{ margin: 0 }}>{t('When you tick off training or reach a streak, the team sees it and can give you 👏. Only your first name, your workouts and your streaks are shared: never your mood, sleep, food or reflections.')}</p>
+          <p className="small" style={{ margin: 0 }}>{t('Team rule: be kind. Offensive posts and comments are not tolerated: report them and they are removed.')}</p>
           <button className="btn btn--ghost" onClick={() => toggleSharing(true)}>{t('Yes, share my training')}</button>
           <p className="small" style={{ margin: 0, opacity: 0.8 }}>
             {t('You can turn it off at any time.')} <a href={PRIVACY_PATH} target="_blank" rel="noopener" style={{ color: 'inherit' }}>{t('privacy policy')}</a>
@@ -123,7 +140,7 @@ export default function Team() {
       {!loading && items.length === 0 && (
         <p className="empty">{t('No activity yet. Tick off today’s training, or share a workout, and be the first, {name}!', { name: firstName || '💪' })}</p>
       )}
-      {items.map((a) => <ActivityCard key={a.id} a={a} onKudo={() => kudo(a)} onDelete={() => remove(a)} />)}
+      {items.map((a) => <ActivityCard key={a.id} a={a} onKudo={() => kudo(a)} onDelete={() => remove(a)} onReport={report} onBlock={() => block(a)} />)}
       {more && <button className="btn btn--ghost" disabled={loading} onClick={() => load(items[items.length - 1]?.created_at)}>{loading ? '…' : t('Show more')}</button>}
 
       {sharing && (
@@ -133,8 +150,11 @@ export default function Team() {
   );
 }
 
-function ActivityCard({ a, onKudo, onDelete }: { a: Activity; onKudo: () => void; onDelete: () => void }) {
+type Report = (activity: string | null, comment: string | null) => void;
+
+function ActivityCard({ a, onKudo, onDelete, onReport, onBlock }: { a: Activity; onKudo: () => void; onDelete: () => void; onReport: Report; onBlock: () => void }) {
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [count, setCount] = useState(a.comments);
   const sport = sportOf(a.sport);
   const icon = a.kind === 'streak' ? '🔥' : sport?.icon ?? '💪';
@@ -156,8 +176,18 @@ function ActivityCard({ a, onKudo, onDelete }: { a: Activity; onKudo: () => void
           <strong>{a.mine ? t('You') : a.name || t('Team member')}</strong>
           <span className="muted small"> · {ago(a.created_at)}</span>
         </div>
-        {a.mine && <button className="activity__more" onClick={onDelete} aria-label={t('Delete')}>✕</button>}
+        {a.mine ? (
+          <button className="activity__more" onClick={onDelete} aria-label={t('Delete')}>✕</button>
+        ) : (
+          <button className="activity__more" onClick={() => setMenu(!menu)} aria-label={t('More')} aria-expanded={menu}>⋯</button>
+        )}
       </header>
+      {menu && (
+        <div className="activity__menu">
+          <button className="btn btn--ghost" onClick={() => { setMenu(false); onReport(a.id, null); }}>🚩 {t('Report')}</button>
+          <button className="btn btn--ghost" onClick={() => { setMenu(false); onBlock(); }}>🚫 {t('Block {name}', { name: a.name || t('Team member') })}</button>
+        </div>
+      )}
       <div className="activity__body">
         <span className="activity__icon" aria-hidden>{icon}</span>
         <div>
@@ -172,7 +202,7 @@ function ActivityCard({ a, onKudo, onDelete }: { a: Activity; onKudo: () => void
         </button>
         <button className="activity__cmt" onClick={() => setOpen(!open)}>💬 <span>{count > 0 ? count : ''}</span></button>
       </footer>
-      {open && <Thread activity={a} onCount={setCount} />}
+      {open && <Thread activity={a} onCount={setCount} onReport={onReport} />}
     </article>
   );
 }
@@ -184,7 +214,7 @@ function pace(minutes: number, km: number) {
   return `${m}:${String(s).padStart(2, '0')} /km`;
 }
 
-function Thread({ activity, onCount }: { activity: Activity; onCount: (n: number) => void }) {
+function Thread({ activity, onCount, onReport }: { activity: Activity; onCount: (n: number) => void; onReport: Report }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [kudos, setKudos] = useState<string[]>([]);
   const [text, setText] = useState('');
@@ -224,6 +254,7 @@ function Thread({ activity, onCount }: { activity: Activity; onCount: (n: number
         <div key={c.id} className="activity__comment">
           <strong>{c.mine ? t('You') : c.name}</strong> {c.text}
           {(c.mine || activity.mine) && <button className="activity__more" onClick={() => del(c)} aria-label={t('Delete')}>✕</button>}
+          {!c.mine && <button className="activity__more" onClick={() => onReport(null, c.id)} aria-label={t('Report')} title={t('Report')}>🚩</button>}
         </div>
       ))}
       <form className="activity__reply" onSubmit={send}>

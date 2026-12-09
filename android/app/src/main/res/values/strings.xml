@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Patrick Simiglai</string>
+    <string name="title_activity_main">Patrick Simiglai</string>
+    <string name="package_name">com.patricksimiglai.app</string>
+    <string name="custom_url_scheme">com.patricksimiglai.app</string>
+</resources>

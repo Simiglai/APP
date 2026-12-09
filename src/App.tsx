@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { StoreProvider, useStore } from './lib/store';
 import { OPENED_INVITE, supabase } from './lib/supabase';
+import { CAN_BUY, IS_NATIVE, useBackButton } from './lib/native';
+import NoMembership from './screens/NoMembership';
 import Auth, { NewPassword } from './screens/Auth';
 import Legal, { PRIVACY_PATH, TERMS_PATH } from './screens/Legal';
 import Waitlist, { WAITLIST_PATH } from './screens/Waitlist';
@@ -34,12 +36,21 @@ const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membe
 
 function Shell() {
   const { state, activeTier, userId } = useStore();
-  const [screen, setScreen] = useState<Screen>(() => (new URLSearchParams(location.search).has('checkout') ? 'membership' : 'today'));
+  const [screen, setScreen] = useState<Screen>(() => {
+    const q = new URLSearchParams(location.search);
+    return q.has('checkout') ? 'membership' : q.has('strava') ? 'health' : 'today';
+  });
   const [back, setBack] = useState<Screen>('me');
+  // Android back button: sub-screen → its tab, other tabs → Today, Today → leave the app
+  useBackButton(() => {
+    if (PARENT[screen]) return setScreen(back), true;
+    if (screen !== 'today') return setScreen('today'), true;
+    return false;
+  });
 
   if (state.profile.role === 'coach') return <Coach />;
   if (!state.profile.onboarded) return <main className="app"><Onboarding /></main>;
-  if (!activeTier) return <main className="app"><Membership gate /></main>;
+  if (!activeTier) return <main className="app">{IS_NATIVE ? <NoMembership /> : <Membership gate />}</main>;
 
   const go = (s: Screen) => {
     if (PARENT[s]) setBack(TABS.some((t) => t.id === screen) ? screen : 'me');
@@ -47,7 +58,8 @@ function Shell() {
     window.scrollTo({ top: 0 });
   };
   const activeTab = PARENT[screen] ? back : screen;
-  const upgrade = () => go('membership');
+  // the store apps don't sell memberships, so they have no way to the plans page
+  const upgrade = CAN_BUY ? () => go('membership') : undefined;
 
   return (
     <>

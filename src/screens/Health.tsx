@@ -6,6 +6,7 @@ import { importAppleHealth } from '../lib/appleHealth';
 import { Card, Locked, Progress, Scale, TextField } from '../ui';
 import { hasFeature, type Tier } from '../lib/plans';
 import { PRIVACY_PATH } from './Legal';
+import { IS_NATIVE, openExternal } from '../lib/native';
 import Supplements from './Supplements';
 import { DayPlanCard, LabsTab, PlanEditor, useDayPlan } from './HealthPlan';
 
@@ -720,8 +721,11 @@ function useStrava(enabled = true) {
   const connect = async () => {
     setBusy(true);
     try {
-      const { url } = await callFunction<{ url: string }>('strava', { action: 'connect' });
-      location.href = url;
+      const { url } = await callFunction<{ url: string }>('strava', { action: 'connect', native: IS_NATIVE });
+      if (IS_NATIVE) {
+        openExternal(url); // Strava sends the user back via com.patricksimiglai.app://
+        setBusy(false);
+      } else location.href = url;
     } catch (e) {
       setMsg(errText(e));
       setBusy(false);

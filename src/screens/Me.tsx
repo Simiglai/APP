@@ -2,30 +2,14 @@ import { t, useLang } from '../i18n';
 import { useStore } from '../lib/store';
 import { addDays, todayKey } from '../lib/dates';
 import { Card, LegalLinks, TextField } from '../ui';
-import { callFunction, supabase } from '../lib/supabase';
+import { deleteAccount } from '../lib/account';
+import { supabase } from '../lib/supabase';
 import { planById, priceLabel } from '../lib/plans';
 
-export default function Me({ onWeekly, onGoals, onMind, onMembership }: { onWeekly: () => void; onGoals: () => void; onMind: () => void; onMembership: () => void }) {
+export default function Me({ onWeekly, onGoals, onMind, onMembership }: { onWeekly: () => void; onGoals: () => void; onMind: () => void; onMembership?: () => void }) {
   const { state, updateProfile, getDay, streak, activeTier, syncStatus, userId } = useStore();
   const p = state.profile;
   const { lang, setLang } = useLang();
-
-  const deleteAccount = async () => {
-    if (!confirm(t('Delete your account and all your data? This cannot be undone.'))) return;
-    if (!confirm(t('Are you sure? Your subscription is cancelled immediately.'))) return;
-    try {
-      await callFunction('delete-account', {});
-      try {
-        localStorage.removeItem(`ps-daily:${userId}`);
-      } catch {
-        /* ignore */
-      }
-      await supabase.auth.signOut();
-      alert(t('Your account has been deleted.'));
-    } catch (e) {
-      alert(e instanceof Error ? t(e.message) : t('Something went wrong — please try again.'));
-    }
-  };
 
   const last14 = Array.from({ length: 14 }, (_, i) => getDay(addDays(todayKey(), i - 13)));
   const checkins = Object.values(state.days).filter((d) => d.morningDoneAt).length;
@@ -47,13 +31,22 @@ export default function Me({ onWeekly, onGoals, onMind, onMembership }: { onWeek
         <div><strong>{avgRating}</strong><span>{t("Avg day rating")}</span></div>
       </div>
 
-      <button className="card plan-badge" onClick={onMembership}>
-        <span>
-          <small className="muted">{t("Your membership")}</small>
-          <strong>{activeTier ? `${planById(activeTier).name} · ${priceLabel(planById(activeTier), p.currency)}` : t('No active plan')}</strong>
-        </span>
-        <span className="edit-link">{t("Manage ›")}</span>
-      </button>
+      {onMembership ? (
+        <button className="card plan-badge" onClick={onMembership}>
+          <span>
+            <small className="muted">{t("Your membership")}</small>
+            <strong>{activeTier ? `${planById(activeTier).name} · ${priceLabel(planById(activeTier), p.currency)}` : t('No active plan')}</strong>
+          </span>
+          <span className="edit-link">{t("Manage ›")}</span>
+        </button>
+      ) : (
+        <div className="card plan-badge">
+          <span>
+            <small className="muted">{t("Your membership")}</small>
+            <strong>{activeTier ? planById(activeTier).name : t('No active plan')}</strong>
+          </span>
+        </div>
+      )}
 
       <Card title={t("Goals")} hint={t(state.goals.length === 1 ? '{n} active goal — your daily Top 3 should move it forward.' : '{n} active goals — your daily Top 3 should move these forward.', { n: state.goals.length })}>
         <button className="btn" onClick={onGoals}>{t("Open goals")}</button>
@@ -109,7 +102,7 @@ export default function Me({ onWeekly, onGoals, onMind, onMembership }: { onWeek
         {t({ loading: 'Loading…', synced: '✓ All changes saved', saving: 'Saving…', offline: 'Offline — changes will sync when you’re back online' }[syncStatus])}
       </p>
       <button className="btn btn--link danger" onClick={() => confirm(t('Log out on this device?')) && supabase.auth.signOut()}>{t("Log out")}</button>
-      <button className="btn btn--link muted small" onClick={deleteAccount}>{t('Delete my account')}</button>
+      <button className="btn btn--link muted small" onClick={() => deleteAccount(userId)}>{t('Delete my account')}</button>
       <LegalLinks />
     </div>
   );

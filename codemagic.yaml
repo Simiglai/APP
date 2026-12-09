@@ -1,0 +1,65 @@
+# Cloud builds for the App Store and Google Play (https://codemagic.io, connect this GitHub repo).
+# iOS needs no Mac: Codemagic signs with an App Store Connect API key and uploads to TestFlight.
+# Setup (once, in Codemagic): Team settings → Integrations → Developer Portal → add the App Store Connect API key,
+# named "Patrick Simiglai ASC". For Android, upload the Play upload keystore under Code signing identities as "upload".
+workflows:
+  ios-release:
+    name: iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Patrick Simiglai ASC
+    environment:
+      node: 24
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.patricksimiglai.app
+    scripts:
+      - name: Install and build web app
+        script: npm ci && npm run build
+      - name: Sync Capacitor
+        script: npx cap sync ios
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build number
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          cd ios/App && agvtool new-version -all $((LATEST + 1))
+      - name: Build IPA
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: Android → Play (internal testing)
+    max_build_duration: 45
+    instance_type: linux_x2
+    environment:
+      node: 24
+      java: 21
+      android_signing:
+        - upload
+      groups:
+        - google_play # GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    scripts:
+      - name: Install and build web app
+        script: npm ci && npm run build
+      - name: Sync Capacitor
+        script: npx cap sync android
+      - name: Build AAB
+        script: |
+          export ANDROID_KEYSTORE_FILE=$CM_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD=$CM_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS=$CM_KEY_ALIAS ANDROID_KEY_PASSWORD=$CM_KEY_PASSWORD
+          export VERSION_CODE=$(( $(google-play get-latest-build-number --package-name com.patricksimiglai.app || echo 0) + 1 ))
+          cd android && ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true

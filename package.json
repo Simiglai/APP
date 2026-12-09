@@ -1,20 +1,33 @@
 {
   "name": "ps-daily",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app:sync": "npm run build && npx cap sync",
+    "android:release": "npm run app:sync && cd android && ./gradlew bundleRelease",
+    "app:assets": "npx @capacitor/assets generate --iconBackgroundColor '#12264a' --iconBackgroundColorDark '#12264a' --splashBackgroundColor '#12264a' --splashBackgroundColorDark '#12264a'"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@fontsource/montserrat": "^5.3.0",
     "@supabase/supabase-js": "^2.119.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.0",

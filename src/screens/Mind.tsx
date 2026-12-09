@@ -6,7 +6,7 @@ import { getWorksheets, type Worksheet } from '../content/worksheets';
 import { COACH_NAME } from '../config';
 import { Card, Locked, Scale, TextField } from '../ui';
 
-export default function Mind({ onUpgrade, onBack }: { onUpgrade: () => void; onBack?: () => void }) {
+export default function Mind({ onUpgrade, onBack }: { onUpgrade?: () => void; onBack?: () => void }) {
   const { state, activeTier } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const tier = activeTier;

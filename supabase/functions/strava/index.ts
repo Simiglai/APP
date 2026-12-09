@@ -19,7 +19,10 @@ const cors = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-const back = (result: string) => Response.redirect(`${APP_URL}/?strava=${encodeURIComponent(result)}`, 302);
+/** Where Strava sends the user back to: the web app, or the native app via its URL scheme (state ends in ".app"). */
+const APP_SCHEME = 'com.patricksimiglai.app';
+const back = (result: string, native = false) =>
+  Response.redirect(native ? `${APP_SCHEME}://strava?strava=${encodeURIComponent(result)}` : `${APP_URL}/?strava=${encodeURIComponent(result)}`, 302);
 const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 type Conn = { user_id: string; access_token: string | null; refresh_token: string | null; expires_at: string | null; last_sync_at: string | null; athlete_name: string };
@@ -125,15 +128,16 @@ Deno.serve(async (req) => {
       const url = new URL(req.url);
       const state = url.searchParams.get('state');
       if (!state) return back('error');
+      const native = state.endsWith('.app');
       const { data: conn } = await admin.from('strava_connections').select('user_id, state_expires_at').eq('state', state).maybeSingle();
-      if (!conn || !conn.state_expires_at || Date.parse(conn.state_expires_at) < Date.now()) return back('expired');
+      if (!conn || !conn.state_expires_at || Date.parse(conn.state_expires_at) < Date.now()) return back('expired', native);
       const code = url.searchParams.get('code');
       const scope = url.searchParams.get('scope') ?? '';
       if (url.searchParams.get('error') || !code) {
         await admin.from('strava_connections').update({ state: null, state_expires_at: null }).eq('user_id', conn.user_id);
-        return back('denied');
+        return back('denied', native);
       }
-      if (!scope.includes('activity:read')) return back('scope');
+      if (!scope.includes('activity:read')) return back('scope', native);
       const t = await tokenRequest({ grant_type: 'authorization_code', code });
       await admin.from('strava_connections').update({
         athlete_id: t.athlete?.id ?? null,
@@ -141,7 +145,7 @@ Deno.serve(async (req) => {
         access_token: t.access_token, refresh_token: t.refresh_token, expires_at: new Date(t.expires_at * 1000).toISOString(),
         scope, state: null, state_expires_at: null,
       }).eq('user_id', conn.user_id);
-      return back('connected');
+      return back('connected', native);
     }
 
     // ── App calls ──
@@ -165,7 +169,7 @@ Deno.serve(async (req) => {
     if (!CLIENT_ID || !CLIENT_SECRET) return json({ error: 'Strava is not set up yet (missing STRAVA_CLIENT_ID / STRAVA_CLIENT_SECRET).' }, 503);
 
     if (body.action === 'connect') {
-      const state = crypto.randomUUID();
+      const state = crypto.randomUUID() + (body.native ? '.app' : '');
       await admin.from('strava_connections').upsert({ user_id: user.id, state, state_expires_at: new Date(Date.now() + 15 * 60_000).toISOString() }, { onConflict: 'user_id' });
       const url = new URL('https://www.strava.com/oauth/mobile/authorize');
       url.search = new URLSearchParams({
