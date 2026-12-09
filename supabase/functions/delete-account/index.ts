@@ -32,6 +32,14 @@ Deno.serve(async (req) => {
       if (!res.ok && res.status !== 404) return json({ error: 'Could not cancel your subscription — please try again or contact your coach.' }, 502);
     }
 
+    // meal photos live in storage under <user id>/ and do not cascade with the tables
+    for (;;) {
+      const { data: files } = await admin.storage.from('meal-photos').list(user.id, { limit: 1000 });
+      if (!files?.length) break;
+      await admin.storage.from('meal-photos').remove(files.map((f) => `${user.id}/${f.name}`));
+      if (files.length < 1000) break;
+    }
+
     const { error } = await admin.auth.admin.deleteUser(user.id);
     if (error) return json({ error: error.message }, 500);
     return json({ deleted: true });

@@ -3,7 +3,9 @@ import { t } from '../i18n';
 import { callFunction, supabase } from '../lib/supabase';
 import { addDays, prettyDate, todayKey } from '../lib/dates';
 import { importAppleHealth } from '../lib/appleHealth';
-import { Card, Progress, Scale, TextField } from '../ui';
+import { Card, Locked, Progress, Scale, TextField } from '../ui';
+import { hasFeature, type Tier } from '../lib/plans';
+import { PRIVACY_PATH } from './Legal';
 import Supplements from './Supplements';
 import { DayPlanCard, LabsTab, PlanEditor, useDayPlan } from './HealthPlan';
 
@@ -45,11 +47,68 @@ const guessMeal = (): MealType => {
 };
 const errText = (e: unknown) => (e instanceof Error ? t(e.message) : t('Something went wrong — please try again.'));
 
-export default function Health({ userId }: { userId: string }) {
+/** What a plan unlocks. `tier` null = the coach, who has everything. */
+type Access = { pro: boolean; elite: boolean; member: boolean };
+const accessFor = (tier: Tier | null | undefined): Access =>
+  tier === null || tier === undefined ? { pro: true, elite: true, member: false } : { pro: hasFeature(tier, 'healthpro'), elite: hasFeature(tier, 'healthelite'), member: true };
+
+/** AI calls left today (null = unlimited); refreshed after each use. */
+function useAiLeft(kind: 'meal' | 'agent') {
+  const [left, setLeft] = useState<number | null | undefined>(undefined);
+  const refresh = useCallback(() => {
+    supabase.rpc('health_ai_left', { kind }).then(({ data, error }) => !error && setLeft(data as number | null));
+  }, [kind]);
+  useEffect(() => { refresh(); }, [refresh]);
+  return { left, refresh };
+}
+const AiLeft = ({ left }: { left: number | null | undefined }) =>
+  typeof left === 'number' ? <span className="muted small">{t(left === 1 ? '1 AI use left today' : '{n} AI uses left today', { n: left })}</span> : null;
+
+export default function Health({ userId, tier = null, onUpgrade }: { userId: string; tier?: Tier | null; onUpgrade?: () => void }) {
+  const access = accessFor(tier);
+  const [consented, setConsented] = useState<boolean | null>(access.member ? null : true);
+  useEffect(() => {
+    if (!access.member) return;
+    supabase.from('profiles').select('health_consented_at').eq('id', userId).single().then(({ data }) => setConsented(!!data?.health_consented_at));
+  }, [userId, access.member]);
+  if (consented === null) return <div className="spinner" />;
+  if (!consented) return <HealthConsent onDone={() => setConsented(true)} />;
+  return <HealthTabs userId={userId} access={access} onUpgrade={onUpgrade ?? (() => undefined)} />;
+}
+
+function HealthConsent({ onDone }: { onDone: () => void }) {
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const accept = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc('record_health_consent');
+    setBusy(false);
+    if (error) return setError(errText(error));
+    onDone();
+  };
+  return (
+    <Card accent>
+      <h2 style={{ margin: 0, color: '#fff' }}>{t('Your health, in one place')}</h2>
+      <p style={{ margin: 0 }}>{t('Log meals with a photo, track weight, sleep and recovery, and see your trends. Your health data is private: only you can see it.')}</p>
+      <label className="consent">
+        <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+        <span>
+          {t('I consent to my health data (meals, body measurements, sleep, training and, if I add them, lab results) being stored, and to meal photos and questions being analysed by AI (Anthropic’s Claude, USA).')}{' '}
+          <a href={PRIVACY_PATH} target="_blank" rel="noopener" style={{ color: 'inherit' }}>{t('privacy policy')}</a>
+        </span>
+      </label>
+      {error && <p className="error">{error}</p>}
+      <button className="btn btn--ghost" disabled={!ok || busy} onClick={accept}>{busy ? '…' : t('Get started')}</button>
+    </Card>
+  );
+}
+
+function HealthTabs({ userId, access, onUpgrade }: { userId: string; access: Access; onUpgrade: () => void }) {
   const stravaReturn = useMemo(() => new URLSearchParams(location.search).get('strava'), []);
   const [tab, setTab] = useState<'today' | 'supps' | 'labs' | 'trends' | 'agent' | 'setup'>(stravaReturn ? 'setup' : 'today');
   const [settings, setSettings] = useState<Settings>(emptySettings);
-  const strava = useStrava();
+  const strava = useStrava(access.pro);
 
   useEffect(() => {
     supabase.from('health_settings').select('*').eq('user_id', userId).maybeSingle().then(({ data }) => data && setSettings({ ...emptySettings, ...data }));
@@ -57,25 +116,31 @@ export default function Health({ userId }: { userId: string }) {
 
   return (
     <>
-      <div className="segmented">
+      <div className="segmented segmented--scroll">
         {(['today', 'supps', 'labs', 'trends', 'agent', 'setup'] as const).map((id) => (
           <button key={id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>
             {t({ today: 'Log', supps: 'Supplements', labs: 'Tests', trends: 'Trends', agent: 'Ask the agent', setup: 'Setup' }[id])}
           </button>
         ))}
       </div>
-      {tab === 'today' && <LogTab userId={userId} settings={settings} refresh={strava.version} />}
-      {tab === 'supps' && <Supplements userId={userId} />}
-      {tab === 'labs' && <LabsTab userId={userId} />}
+      {tab === 'today' && <LogTab userId={userId} settings={settings} refresh={strava.version} pro={access.pro} />}
+      {tab === 'supps' && (access.elite ? <Supplements userId={userId} /> : (
+        <Locked feature="healthelite" title={t('Supplement plan')} onUpgrade={onUpgrade}><p>{t('Your supplements by time of day, ticked off daily, with the 3 rules that make them work.')}</p></Locked>
+      ))}
+      {tab === 'labs' && (access.elite ? <LabsTab userId={userId} /> : (
+        <Locked feature="healthelite" title={t('Lab results')} onUpgrade={onUpgrade}><p>{t('Track your blood tests over time, see what is outside target and get reminded when to retest.')}</p></Locked>
+      ))}
       {tab === 'trends' && <TrendsTab userId={userId} settings={settings} />}
-      {tab === 'agent' && <AgentTab userId={userId} />}
-      {tab === 'setup' && <SetupTab userId={userId} settings={settings} onSaved={setSettings} strava={strava} stravaReturn={stravaReturn} />}
+      {tab === 'agent' && (access.pro ? <AgentTab userId={userId} /> : (
+        <Locked feature="healthpro" title={t('Your personal health agent')} onUpgrade={onUpgrade}><p>{t('Ask anything about your food, training, sleep and weight. It reads your own data and answers with your numbers, plus a weekly analysis.')}</p></Locked>
+      ))}
+      {tab === 'setup' && <SetupTab userId={userId} settings={settings} onSaved={setSettings} strava={strava} stravaReturn={stravaReturn} pro={access.pro} onUpgrade={onUpgrade} />}
     </>
   );
 }
 
 // ───────────────────────────── Log: metrics + meals for one day ─────────────────────────────
-function LogTab({ userId, settings, refresh }: { userId: string; settings: Settings; refresh: number }) {
+function LogTab({ userId, settings, refresh, pro }: { userId: string; settings: Settings; refresh: number; pro: boolean }) {
   const [date, setDate] = useState(todayKey());
   const [m, setM] = useState<Metrics>(emptyMetrics(date));
   const [meals, setMeals] = useState<Meal[]>([]);
@@ -124,7 +189,7 @@ function LogTab({ userId, settings, refresh }: { userId: string; settings: Setti
         <button className="btn btn--link" disabled={date >= todayKey()} onClick={() => setDate(addDays(date, 1))}>{t('Next')} ›</button>
       </div>
 
-      <DayPlanCard plan={day.plan} phase={day.phase} type={day.type} actual={day.actual} activities={day.activities} />
+      {pro && <DayPlanCard plan={day.plan} phase={day.phase} type={day.type} actual={day.actual} activities={day.activities} />}
 
       <Card title={t('Nutrition')} hint={t('{n} meals logged', { n: meals.length })}>
         <Macro label={t('Energy')} value={totals.kcal} target={day.targets?.kcal ?? settings.kcal_target} unit="kcal" />
@@ -205,6 +270,7 @@ function MealLogger({ userId, date, onSaved }: { userId: string; date: string; o
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const [saved, setSaved] = useState<SavedMeal[]>([]);
+  const ai = useAiLeft('meal');
 
   const loadSaved = useCallback(async () => {
     const { data } = await supabase.from('health_saved_meals').select('*').eq('user_id', userId).order('name');
@@ -288,6 +354,7 @@ function MealLogger({ userId, date, onSaved }: { userId: string; date: string; o
       setError(errText(e));
     } finally {
       setBusy('');
+      ai.refresh();
     }
   };
 
@@ -341,7 +408,8 @@ function MealLogger({ userId, date, onSaved }: { userId: string; date: string; o
         <button className="btn btn--ghost" onClick={() => fileRef.current?.click()}>📷 {t('Take or choose a photo')}</button>
       )}
       <TextField multiline value={text} onChange={setText} placeholder={t('e.g. 200 g chicken, rice, salad with olive oil')} />
-      <button className="btn" disabled={!!busy || (!photo && !text.trim())} onClick={estimate}>{t('Estimate with AI')}</button>
+      <button className="btn" disabled={!!busy || (!photo && !text.trim()) || ai.left === 0} onClick={estimate}>{t('Estimate with AI')}</button>
+      <AiLeft left={ai.left} />
       {est && (
         <div className="health-estimate">
           <small className="muted">{t('Confidence: {c}', { c: t(est.confidence) })} — {est.notes}</small>
@@ -458,6 +526,7 @@ function AgentTab({ userId }: { userId: string }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const ai = useAiLeft('agent');
 
   useEffect(() => {
     supabase.from('health_reports').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30).then(({ data }) => setReports((data as Report[]) ?? []));
@@ -473,6 +542,7 @@ function AgentTab({ userId }: { userId: string }) {
       setError(errText(e));
     } finally {
       setBusy(false);
+      ai.refresh();
     }
   };
 
@@ -487,6 +557,7 @@ function AgentTab({ userId }: { userId: string }) {
           <button className="btn" disabled={busy || !q.trim()} onClick={() => run('ask', q)}>{t('Ask')}</button>
           <button className="btn btn--ghost" disabled={busy} onClick={() => run('weekly')}>{t('Weekly analysis')}</button>
         </div>
+        <AiLeft left={ai.left} />
         {busy && <p className="muted small"><span className="spinner spinner--inline" /> {t('Analysing your data — this can take up to a minute…')}</p>}
         {error && <p className="error">{error}</p>}
       </Card>
@@ -523,7 +594,7 @@ function Markdown({ text }: { text: string }) {
 }
 
 // ───────────────────────────── Setup: targets, context, Apple Health ─────────────────────────────
-function SetupTab({ userId, settings, onSaved, strava, stravaReturn }: { userId: string; settings: Settings; onSaved: (s: Settings) => void; strava: Strava; stravaReturn: string | null }) {
+function SetupTab({ userId, settings, onSaved, strava, stravaReturn, pro, onUpgrade }: { userId: string; settings: Settings; onSaved: (s: Settings) => void; strava: Strava; stravaReturn: string | null; pro: boolean; onUpgrade: () => void }) {
   const [s, setS] = useState(settings);
   const [msg, setMsg] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
@@ -565,8 +636,14 @@ function SetupTab({ userId, settings, onSaved, strava, stravaReturn }: { userId:
 
   return (
     <>
-      <StravaCard strava={strava} returned={stravaReturn} />
-      <PlanEditor userId={userId} />
+      {pro ? (
+        <>
+          <StravaCard strava={strava} returned={stravaReturn} />
+          <PlanEditor userId={userId} />
+        </>
+      ) : (
+        <Locked feature="healthpro" title={t('Strava + training plan')} onUpgrade={onUpgrade}><p>{t('Connect Strava and plan your training days, so your calorie and macro targets follow the training you actually do.')}</p></Locked>
+      )}
 
       <Card title={t('Targets')} hint={t('Used on days outside a phase. Inside a phase, the day type sets the targets.')}>
         <div className="health-grid">
@@ -609,7 +686,7 @@ type Strava = ReturnType<typeof useStrava>;
 const SYNC_EVERY_MS = 20 * 60_000;
 
 /** Strava status + sync. Syncs on open when the last sync is older than 20 minutes; `version` bumps after each sync. */
-function useStrava() {
+function useStrava(enabled = true) {
   const [status, setStatus] = useState<StravaStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -631,13 +708,14 @@ function useStrava() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     callFunction<StravaStatus>('strava', { action: 'status' })
       .then((s) => {
         setStatus(s);
         if (s.connected && (!s.last_sync_at || Date.now() - Date.parse(s.last_sync_at) > SYNC_EVERY_MS)) sync(true);
       })
       .catch(() => setStatus({ configured: false, connected: false, athlete: '', last_sync_at: null }));
-  }, [sync]);
+  }, [sync, enabled]);
 
   const connect = async () => {
     setBusy(true);

@@ -151,10 +151,9 @@ Deno.serve(async (req) => {
     const { data: { user } } = await db.auth.getUser();
     if (!user) return json({ error: 'Please log in again.' }, 401);
     const { data: profile } = await admin.from('profiles').select('role, plan, plan_status').eq('id', user.id).single();
-    const clientsAllowed = Deno.env.get('HEALTH_AGENT_FOR_CLIENTS') === 'true';
     const allowed = profile?.role === 'coach' ||
-      (clientsAllowed && ['active', 'trialing'].includes(profile?.plan_status) && ['perform', 'elite', 'private'].includes(profile?.plan));
-    if (!allowed) return json({ error: 'The health agent is part of Perform and Elite.' }, 403);
+      (['active', 'trialing'].includes(profile?.plan_status) && ['perform', 'elite', 'private'].includes(profile?.plan));
+    if (!allowed) return json({ error: 'Strava is part of Perform, Elite and Private.' }, 403);
 
     const body = await req.json().catch(() => ({}));
     const { data: conn } = await admin.from('strava_connections').select('*').eq('user_id', user.id).maybeSingle();

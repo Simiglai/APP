@@ -422,3 +422,8 @@ a.brandbar img { height: 26px; }
 .activity-list li { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.9rem; }
 .activity-list li small { white-space: nowrap; }
 .strava-btn { background: #fc4c02; color: #fff; border-color: #fc4c02; }
+
+/* a segmented bar with many options scrolls sideways instead of widening the page */
+.segmented--scroll { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; justify-content: flex-start; }
+.segmented--scroll::-webkit-scrollbar { display: none; }
+.segmented--scroll button { flex: none; white-space: nowrap; }

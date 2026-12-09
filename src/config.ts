@@ -34,4 +34,4 @@ export const COMPANY = {
 };
 
 /** Bump when the terms or privacy policy change materially; stored with each client's consent. */
-export const LEGAL_VERSION = '2026-12-04';
+export const LEGAL_VERSION = '2026-12-09';

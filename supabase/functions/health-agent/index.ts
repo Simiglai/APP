@@ -3,8 +3,8 @@
 //   { action: 'ask',    question }           → the agent reads your data with tools and answers; saved to health_reports
 //   { action: 'weekly' }                     → a full weekly analysis; saved to health_reports
 // Every data read goes through the caller's own Supabase session, so row-level security limits the agent to their data.
-// Needs the Supabase secret ANTHROPIC_API_KEY. Access: the coach account, plus Perform/Elite clients once
-// HEALTH_AGENT_FOR_CLIENTS=true is set as a secret.
+// Needs the Supabase secret ANTHROPIC_API_KEY. Access: the coach, and paying members by plan, within a daily
+// AI allowance per plan (see migration 20261209000000_health_for_members.sql).
 import Anthropic from 'npm:@anthropic-ai/sdk@1.12.0';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
@@ -364,10 +364,11 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Please log in again.' }, 401);
 
     const { data: profile } = await db.from('profiles').select('role, plan, plan_status, language').eq('id', user.id).single();
-    const clientsAllowed = Deno.env.get('HEALTH_AGENT_FOR_CLIENTS') === 'true';
-    const allowed = profile?.role === 'coach' ||
-      (clientsAllowed && ['active', 'trialing'].includes(profile?.plan_status) && ['perform', 'elite', 'private'].includes(profile?.plan));
-    if (!allowed) return json({ error: 'The health agent is part of Perform and Elite.' }, 403);
+    // Every paying member logs food and body; the agent (AI questions) is Perform and up.
+    // AI calls come out of a daily allowance per plan (health_ai_take); the coach has none.
+    const isCoach = profile?.role === 'coach';
+    if (!isCoach && !['active', 'trialing'].includes(profile?.plan_status)) return json({ error: 'Health is part of your membership.' }, 403);
+    const agentPlan = isCoach || ['perform', 'elite', 'private'].includes(profile?.plan);
     const lang = profile?.language === 'da' ? 'da' : 'en';
 
     const body = await req.json().catch(() => ({}));
@@ -376,6 +377,8 @@ Deno.serve(async (req) => {
     if (body.action === 'meal') {
       const text = typeof body.text === 'string' ? body.text.slice(0, 1000) : '';
       if (!body.photoPath && !text) return json({ error: 'Add a photo or describe the meal.' }, 400);
+      const { data: ok } = await db.rpc('health_ai_take', { kind: 'meal' });
+      if (!ok) return json({ error: 'You’ve used today’s AI meal estimates. You can still type in the numbers yourself.' }, 429);
       return json({ estimate: await estimateMeal(db, user.id, body.photoPath, text, lang) });
     }
 
@@ -383,6 +386,9 @@ Deno.serve(async (req) => {
       const weekly = body.action === 'weekly';
       const question = weekly ? WEEKLY_PROMPT : String(body.question ?? '').trim().slice(0, 2000);
       if (!question) return json({ error: 'Ask a question.' }, 400);
+      if (!agentPlan) return json({ error: 'The health agent is part of Perform, Elite and Private.' }, 403);
+      const { data: ok } = await db.rpc('health_ai_take', { kind: 'agent' });
+      if (!ok) return json({ error: 'You’ve used today’s questions to the health agent. New ones tomorrow.' }, 429);
       // short memory: the last few exchanges, as plain text
       const { data: past } = await db.from('health_reports').select('question, answer').eq('user_id', user.id).order('created_at', { ascending: false }).limit(4);
       const history: Anthropic.Beta.BetaMessageParam[] = (past ?? []).reverse().flatMap((r: { question: string; answer: string }) => [

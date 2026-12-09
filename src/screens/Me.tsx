@@ -5,7 +5,7 @@ import { Card, LegalLinks, TextField } from '../ui';
 import { callFunction, supabase } from '../lib/supabase';
 import { planById, priceLabel } from '../lib/plans';
 
-export default function Me({ onWeekly, onGoals, onMembership }: { onWeekly: () => void; onGoals: () => void; onMembership: () => void }) {
+export default function Me({ onWeekly, onGoals, onMind, onMembership }: { onWeekly: () => void; onGoals: () => void; onMind: () => void; onMembership: () => void }) {
   const { state, updateProfile, getDay, streak, activeTier, syncStatus, userId } = useStore();
   const p = state.profile;
   const { lang, setLang } = useLang();
@@ -61,6 +61,10 @@ export default function Me({ onWeekly, onGoals, onMembership }: { onWeekly: () =
 
       <Card title={t("Weekly review")} icon="📅" hint={t("Every Sunday: score the week and set next week’s focus.")}>
         <button className="btn" onClick={onWeekly}>{t("Open weekly review")}</button>
+      </Card>
+
+      <Card title={t('Mind')} hint={t('Mental exercises and events.')}>
+        <button className="btn" onClick={onMind}>{t('Open Mind')}</button>
       </Card>
 
       <Card title={t("Last 14 days")} icon="📊" hint={t("Mood (top) and energy (bottom)")}>

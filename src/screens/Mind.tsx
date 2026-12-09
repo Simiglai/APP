@@ -6,7 +6,7 @@ import { getWorksheets, type Worksheet } from '../content/worksheets';
 import { COACH_NAME } from '../config';
 import { Card, Locked, Scale, TextField } from '../ui';
 
-export default function Mind({ onUpgrade }: { onUpgrade: () => void }) {
+export default function Mind({ onUpgrade, onBack }: { onUpgrade: () => void; onBack?: () => void }) {
   const { state, activeTier } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const tier = activeTier;
@@ -17,6 +17,7 @@ export default function Mind({ onUpgrade }: { onUpgrade: () => void }) {
 
   return (
     <div className="stack">
+      {onBack && <button className="btn btn--link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>{t('‹ Back')}</button>}
       <header className="page-head">
         <h1>{t("Mind")}</h1>
         <p className="muted">{t("Train the mind like you train the body.")}</p>

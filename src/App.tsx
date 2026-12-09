@@ -16,23 +16,24 @@ import Partner from './screens/Partner';
 import Me from './screens/Me';
 import WeeklyReview from './screens/WeeklyReview';
 import Membership from './screens/Membership';
-import { IconMind, IconMe, IconPartner, IconTeam, IconToday, IconTrain } from './icons';
+import { IconHealth, IconMe, IconPartner, IconTeam, IconToday, IconTrain } from './icons';
+import Health from './screens/Health';
 import Team from './screens/Team';
 
 const TABS = [
   { id: 'today', label: 'Today', Icon: IconToday },
   { id: 'train', label: 'Train', Icon: IconTrain },
+  { id: 'health', label: 'Health', Icon: IconHealth },
   { id: 'team', label: 'Team', Icon: IconTeam },
-  { id: 'mind', label: 'Mind', Icon: IconMind },
   { id: 'partner', label: 'Coach', Icon: IconPartner },
   { id: 'me', label: 'Me', Icon: IconMe },
 ] as const;
 /** Sub-screens reachable from tabs but not shown in the tab bar. */
-type Screen = (typeof TABS)[number]['id'] | 'week' | 'goals' | 'membership';
-const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me' };
+type Screen = (typeof TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind';
+const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me' };
 
 function Shell() {
-  const { state, activeTier } = useStore();
+  const { state, activeTier, userId } = useStore();
   const [screen, setScreen] = useState<Screen>(() => (new URLSearchParams(location.search).has('checkout') ? 'membership' : 'today'));
   const [back, setBack] = useState<Screen>('me');
 
@@ -54,9 +55,18 @@ function Shell() {
         {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onTrain={() => go('train')} />}
         {screen === 'train' && <Train onUpgrade={upgrade} />}
         {screen === 'team' && <Team />}
-        {screen === 'mind' && <Mind onUpgrade={upgrade} />}
+        {screen === 'health' && (
+          <div className="stack">
+            <header className="page-head">
+              <h1>{tr('Health')}</h1>
+              <p className="muted">{tr('Food, body and recovery: what you measure, you can improve.')}</p>
+            </header>
+            <Health userId={userId} tier={activeTier} onUpgrade={upgrade} />
+          </div>
+        )}
+        {screen === 'mind' && <Mind onUpgrade={upgrade} onBack={() => go(back)} />}
         {screen === 'partner' && <Partner />}
-        {screen === 'me' && <Me onWeekly={() => go('week')} onGoals={() => go('goals')} onMembership={upgrade} />}
+        {screen === 'me' && <Me onWeekly={() => go('week')} onGoals={() => go('goals')} onMind={() => go('mind')} onMembership={upgrade} />}
         {screen === 'goals' && <Goals onBack={() => go(back)} />}
         {screen === 'week' && <WeeklyReview onBack={() => go(back)} />}
         {screen === 'membership' && <Membership onBack={() => go(back)} />}

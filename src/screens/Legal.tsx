@@ -64,6 +64,7 @@ function PrivacyDA() {
           <li><b>Din profil:</b> din identitet, hvem du er ved at blive, formål, værdier og mål.</li>
           <li><b>Daglige check-ins:</b> humør, energi, søvn, træning, mad, vand, sociale relationer og brug af sociale medier, svar på spørgsmål, refleksioner og ugentlige evalueringer.</li>
           <li><b>Mentale øvelser</b> og <b>beskeder</b> mellem dig og din coach.</li>
+          <li><b>Sundhed</b> (hvis du bruger fanen Sundhed): måltider og billeder af dem, kalorier og makroer, vægt og andre kropsmål, søvn, hvilepuls og HRV (også fra Apple Health, hvis du importerer), træning fra Strava (hvis du forbinder den), træningsplan, kosttilskud, blodprøver og dine spørgsmål til sundhedsagenten.</li>
           <li><b>Betaling:</b> abonnement og betalingsstatus. Kortoplysninger håndteres udelukkende af Stripe — vi ser dem aldrig.</li>
         </ul>
         <p>Oplysninger om humør, energi, søvn, træning og kost kan være <b>helbredsoplysninger</b>. Dem behandler vi kun med dit udtrykkelige samtykke, som du giver, når du opretter din konto.</p>
@@ -74,6 +75,7 @@ function PrivacyDA() {
           <li>At din coach kan følge dine check-ins og fremskridt — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke).</li>
           <li>Bogføring af betalinger — GDPR art. 6, stk. 1, litra c (retlig forpligtelse).</li>
           <li>Hvis du selv slår deling til under <b>Team</b>: at vise din træning til de andre medlemmer — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke). Du kan slå det fra når som helst.</li>
+          <li>Sundhed: at gemme dine sundhedsdata og lade AI beregne makroer fra billeder af måltider og besvare dine spørgsmål ud fra dine egne data — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke, som du giver, første gang du åbner Sundhed).</li>
         </ul>
         <p>Vi bruger ikke dine data til markedsføring, sælger dem ikke og bruger ingen sporings- eller reklamecookies.</p>
       </Section>
@@ -86,7 +88,10 @@ function PrivacyDA() {
           <li><b>Resend</b> — afsendelse af e-mails (bekræftelse, nulstilling af adgangskode).</li>
           <li><b>Calendly</b> — når du booker en samtale.</li>
           <li><b>YouTube / Vimeo</b> — når du afspiller en træningsvideo.</li>
+          <li><b>Anthropic</b> (Claude, USA) — AI-analyse i Sundhed: billeder og beskrivelser af måltider samt dine spørgsmål og de sundhedsdata, agenten skal bruge for at svare. Anthropic bruger ikke dataene til at træne sine modeller.</li>
+          <li><b>Strava</b> — kun hvis du selv forbinder din Strava-konto; vi henter dine aktiviteter derfra.</li>
         </ul>
+        <p>Dine sundhedsdata kan kun ses af dig. Din coach har ikke adgang til dem.</p>
         <p>Nogle af disse leverandører kan overføre data til USA. Det sker på grundlag af EU-Kommissionens standardkontraktbestemmelser og/eller EU-US Data Privacy Framework.</p>
       </Section>
       <Section title="5. Hvor længe gemmer vi dine data?">
@@ -124,6 +129,7 @@ function PrivacyEN() {
           <li><b>Your profile:</b> identity, who you are becoming, purpose, values and goals.</li>
           <li><b>Daily check-ins:</b> mood, energy, sleep, training, food, water, socials and social-media use, answers, reflections and weekly reviews.</li>
           <li><b>Mental worksheets</b> and <b>messages</b> between you and your coach.</li>
+          <li><b>Health</b> (if you use the Health tab): meals and their photos, calories and macros, weight and other body measurements, sleep, resting heart rate and HRV (also from Apple Health if you import it), training from Strava (if you connect it), training plan, supplements, lab results and your questions to the health agent.</li>
           <li><b>Payment:</b> subscription and payment status. Card details are handled only by Stripe — we never see them.</li>
         </ul>
         <p>Mood, energy, sleep, training and diet can be <b>health data</b>. We only process it with your explicit consent, given when you create your account.</p>
@@ -134,6 +140,7 @@ function PrivacyEN() {
           <li>Letting your coach follow your check-ins and progress — GDPR Art. 9(2)(a) (explicit consent).</li>
           <li>Bookkeeping of payments — GDPR Art. 6(1)(c) (legal obligation).</li>
           <li>If you turn on sharing under <b>Team</b>: showing your training to the other members — GDPR Art. 9(2)(a) (explicit consent). You can turn it off at any time.</li>
+          <li>Health: storing your health data and letting AI estimate macros from meal photos and answer your questions from your own data — GDPR Art. 9(2)(a) (explicit consent, given the first time you open Health).</li>
         </ul>
         <p>We do not use your data for marketing, never sell it, and use no tracking or advertising cookies.</p>
       </Section>
@@ -146,7 +153,10 @@ function PrivacyEN() {
           <li><b>Resend</b> — sending emails (confirmation, password reset).</li>
           <li><b>Calendly</b> — when you book a call.</li>
           <li><b>YouTube / Vimeo</b> — when you play a workout video.</li>
+          <li><b>Anthropic</b> (Claude, USA) — AI analysis in Health: meal photos and descriptions, your questions and the health data the agent needs to answer. Anthropic does not use the data to train its models.</li>
+          <li><b>Strava</b> — only if you connect your Strava account yourself; we fetch your activities from it.</li>
         </ul>
+        <p>Only you can see your health data. Your coach does not have access to it.</p>
         <p>Some of these providers may transfer data to the USA, based on the EU Standard Contractual Clauses and/or the EU-US Data Privacy Framework.</p>
       </Section>
       <Section title="5. How long we keep your data">
