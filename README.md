@@ -78,6 +78,39 @@ Live at **https://app.patricksimiglai.com** (also https://ps-daily.netlify.app; 
 - **Launch offer:** an email on the waitlist gets **7 days free** on its first subscription (`create-checkout` adds a Stripe trial).
 - Share images: `marketing/instagram-post.png` (1080×1080), `marketing/instagram-story.png` (1080×1920), link preview `public/og.png` (1200×630); re-render with `node marketing/render.cjs <out-dir>`.
 
+## Health & nutrition agent
+
+Coach dashboard → **My health** (Patrick's own account for now). Code: `src/screens/Health.tsx`, `src/lib/appleHealth.ts`, `supabase/functions/health-agent/`, migration `20261124000000_health_agent.sql`.
+
+- **Log**: meals by photo or description. Claude estimates kcal / protein / carbs / fat / fiber, and you check the numbers before saving. Body metrics per day (weight, waist, body fat, sleep, resting HR, HRV, steps, active kcal, energy, notes). Today's totals are shown against your targets.
+- **Supplements** (Tilskud): the daily plan grouped by time slot (morning with fat, pre-run, lunch, iron alone, evening), with timing rules, a tick-off checklist per day and a 7-day overview. Edit list: add, rename, move, pause or remove. Tables `health_supplements` and `health_supplement_log`; the agent reads them with `get_supplements`.
+- **Training plan & phases**: one row per day in `health_training_plan` (day type rest / easy / hard / hardplus / long + sessions) and nutrition phases in `health_phases` (build / cut / maintain, date range, intended weekly weight change, kcal + macro targets per day type). The Log tab shows the day's session and that day's targets. Setup lists the next 3 weeks, and you can change a day's type there. The agent reads it with `get_training_plan`.
+- **Tests** (Prøver): lab results with reference ranges and personal targets (`health_labs`), markers outside target highlighted, and retest reminders (`health_reminders`). The agent reads them with `get_labs`.
+- **Saved meals**: "Save as favourite" on a meal you have entered, then one tap logs it again (`health_saved_meals`).
+- **Trends**: 30/90-day charts for weight, calories, protein, sleep, resting HR, HRV, steps and waist.
+- **Ask the agent**: questions in plain language, plus a **Weekly analysis**. The agent (Claude Opus 5.5 via the Anthropic API, tool use) reads your metrics, meals, daily check-ins, goals, targets and computed trends, then answers with your own numbers. Answers are saved in `health_reports` and the last 4 are used as memory.
+- **Setup**: nutrition targets, goal weight, "about you" context, and **Apple Health import** (export.xml, last 12 months: steps, active energy, sleep, resting HR, HRV, weight, body fat). The file is parsed in the browser and merged by `health_import()`, so manual values are never wiped.
+- **Privacy**: every `health_*` table and the private `meal-photos` bucket can only be read by its owner. The coach can't see clients' health data. The function reads data with the caller's own session, so RLS applies to the agent too.
+- **Setup steps**: apply the migration, deploy the `health-agent` function, and set the Supabase secret `ANTHROPIC_API_KEY`.
+- **Opening it to clients later (Perform/Elite/Private)**: set the secret `HEALTH_AGENT_FOR_CLIENTS=true`, add a client tab that renders `<Health userId=… />`, and add Anthropic as a sub-processor in the privacy policy (bump `LEGAL_VERSION`). Also delete a client's meal photos when their account is deleted.
+- Tests: `supabase/tests/health_test.sql` (run after the migrations, like `rls_test.sql`).
+- Next: Garmin / Oura / Whoop sync. Until then their apps can write into Apple Health.
+
+### Strava
+
+Setup → **Strava** connects the account (OAuth). Activities sync on open (every 20 min at most) and with **Sync now**.
+Synced activities set each day's **actual day type** (`src/lib/activities.ts`, mirrored in the health agent), so the macro
+targets follow the training actually done; before anything is synced, the plan sets the day type. The agent reads them
+with `get_activities`. Garmin reaches the app through Strava (Garmin Connect → Connected apps → Strava).
+
+Code: `supabase/functions/strava/` (deploy with `verify_jwt = false`: Strava's OAuth redirect carries no JWT; the POST actions check it),
+migration `20261208010000_strava.sql` (`health_activities`; `strava_connections` holds tokens and has no RLS policies, so only the function can read it).
+
+One-time setup:
+1. strava.com/settings/api → create an app. **Authorization Callback Domain**: `olpjikegieacdcqzenvn.supabase.co`.
+2. Supabase → Edge Functions → Secrets: `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` (optional `APP_URL`, default `https://app.patricksimiglai.com`).
+3. Strava's API terms require the "Connect with Strava" button and "Powered by Strava" attribution before opening this to clients, and limit new apps to one athlete until Strava reviews them.
+
 ## Workout library
 
 Coach dashboard → **Workouts**: add workouts (title, category strength/mobility/recovery, minutes, level, description, video link from YouTube — upload as *Unlisted* — Vimeo or an MP4 URL), hide/publish, and pick the workout of the day for the next 7 days. Days without a pick rotate through the library (Mon strength, Tue mobility, Wed strength, Thu recovery, Fri strength, Sat mobility, Sun recovery). Clients see it in the daily check-in and in the Train tab; “Done ✓” logs it as the day's training. Tables `workouts` and `workout_schedule` (RLS: any active plan can watch published workouts; only the coach edits). Test: `scripts/library_test.cjs`.
