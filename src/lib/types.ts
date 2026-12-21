@@ -16,6 +16,7 @@ export type Profile = {
   approvedTiers: Tier[]; // Perform/Elite the coach has approved after a call
   requestedTier: Tier | null; // plan the client booked a call for
   requestedAt: string | null;
+  accessRequestedAt?: string | null; // came via the existing-customer link and waits for activation
   currency: Currency;
   onboarded: boolean;
 };

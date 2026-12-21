@@ -281,6 +281,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
                   onboarded: profile.onboarded,
                   requestedTier: profile.requested_tier,
                   requestedAt: profile.requested_at,
+                  accessRequestedAt: profile.access_requested_at ?? null,
                 }),
             role: profile.role,
             plan: profile.plan,

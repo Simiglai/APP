@@ -5,6 +5,7 @@ import { StoreProvider, useStore } from './lib/store';
 import { OPENED_INVITE, supabase } from './lib/supabase';
 import { CAN_BUY, IS_NATIVE, useBackButton } from './lib/native';
 import NoMembership from './screens/NoMembership';
+import { CUSTOMER_PATH, isExistingCustomer, rememberExistingCustomer } from './lib/existingCustomer';
 import Auth, { NewPassword } from './screens/Auth';
 import Legal, { PRIVACY_PATH, TERMS_PATH } from './screens/Legal';
 import Waitlist, { WAITLIST_PATH } from './screens/Waitlist';
@@ -50,7 +51,10 @@ function Shell() {
 
   if (state.profile.role === 'coach') return <Coach />;
   if (!state.profile.onboarded) return <main className="app"><Onboarding /></main>;
-  if (!activeTier) return <main className="app">{IS_NATIVE ? <NoMembership /> : <Membership gate />}</main>;
+  if (!activeTier) {
+    const existing = isExistingCustomer() || !!state.profile.accessRequestedAt;
+    return <main className="app">{IS_NATIVE || existing ? <NoMembership existing={existing} /> : <Membership gate />}</main>;
+  }
 
   const go = (s: Screen) => {
     if (PARENT[s]) setBack(TABS.some((t) => t.id === screen) ? screen : 'me');
@@ -114,6 +118,11 @@ export default function App() {
   if (location.pathname === PRIVACY_PATH) return <Legal page="privacy" />;
   if (location.pathname === TERMS_PATH) return <Legal page="terms" />;
   if (location.pathname === WAITLIST_PATH) return <Waitlist />;
+  if (location.pathname === CUSTOMER_PATH) {
+    // invite link for existing customers: remember it, then continue as the normal app (sign up → wait for activation)
+    rememberExistingCustomer();
+    history.replaceState(null, '', '/');
+  }
   if (session === undefined) return <div className="splash"><div className="spinner" aria-label="Loading" /></div>;
   if (!session) return <main className="app"><Auth /></main>;
   if (inviting) return <main className="app"><NewPassword invite onDone={() => setInviting(false)} /></main>;

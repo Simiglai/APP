@@ -1,4 +1,5 @@
 import { getLang, t } from '../i18n';
+import { isExistingCustomer } from '../lib/existingCustomer';
 import { IS_NATIVE, WEB_URL } from '../lib/native';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
@@ -63,7 +64,9 @@ export default function Auth() {
       <h1>{mode === 'signup' ? t('Create your account') : mode === 'reset' ? t('Reset your password') : t('Welcome back')}</h1>
       <p className="muted">
         {mode === 'signup'
-          ? t('Daily planning, challenge questions and accountability with {coach}.', { coach: COACH_NAME })
+          ? isExistingCustomer()
+            ? t('Welcome! As an existing customer you just create your account here, with no payment. {coach} then activates your access.', { coach: COACH_NAME })
+            : t('Daily planning, challenge questions and accountability with {coach}.', { coach: COACH_NAME })
           : mode === 'reset'
             ? t('Enter your email and we’ll send you a link to choose a new password.')
             : t('Log in to continue your streak.')}

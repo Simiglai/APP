@@ -7,6 +7,7 @@ import { PLANS, planById, type Tier } from '../lib/plans';
 import { getWorksheets } from '../content/worksheets';
 import type { DayEntry, WeekReview } from '../lib/types';
 import { BrandLogo, Card, TextField } from '../ui';
+import { CUSTOMER_PATH } from '../lib/existingCustomer';
 import CoachWorkouts from './CoachWorkouts';
 import CoachWaitlist from './CoachWaitlist';
 import Team from './Team';
@@ -27,6 +28,7 @@ type ClientRow = {
   requested_tier: Tier | null;
   requested_at: string | null;
   approved_tiers: Tier[];
+  access_requested_at: string | null;
 };
 
 /** Asked for a call about Perform/Elite and not approved for it yet. */
@@ -76,8 +78,9 @@ export default function Coach() {
   // payment failed still counts as a member (flagged); everyone else signed up without paying
   const isMember = (c: ClientRow) => ['active', 'trialing', 'past_due'].includes(c.plan_status);
   const members = sorted.filter(isMember);
-  const unpaid = sorted.filter((c) => !isMember(c));
-  const needAttention = sorted.filter((c) => flags(c).length || c.unread || pendingRequest(c));
+  const waiting = sorted.filter((c) => !isMember(c) && c.access_requested_at);
+  const unpaid = sorted.filter((c) => !isMember(c) && !c.access_requested_at);
+  const needAttention = sorted.filter((c) => flags(c).length || c.unread || pendingRequest(c) || (c.access_requested_at && !['active', 'trialing', 'past_due'].includes(c.plan_status)));
 
   return (
     <main className="app">
@@ -119,7 +122,9 @@ export default function Coach() {
           <p className="empty">{t("No clients yet. When clients sign up in the app they appear here.")}</p>
         ) : (
           <>
+            <CustomerLink />
             {[
+              { title: t('Existing customers: activate'), hint: t('Came via your customer link. Open them and choose their plan under “Plan”: they get access right away, without paying in the app.'), rows: waiting },
               { title: t('Members'), hint: t('Paying members ({n})', { n: members.length }), rows: members },
               { title: t('Not paid yet'), hint: t('Created an account but haven’t chosen a plan or paid. They only see the plan page, not your messages, until they pay.'), rows: unpaid },
             ].filter((g) => g.rows.length > 0).map((g) => (
@@ -137,7 +142,7 @@ export default function Coach() {
                           <small className="muted">
                             {paying
                               ? `${planById(c.plan).name} · ${t('{n}/7 check-ins', { n: c.checkins_7d })}`
-                              : `${t('No plan')} · ${t('signed up')} ${c.created_at.slice(0, 10)}`}
+                              : `${c.access_requested_at ? t('Existing customer') : t('No plan')} · ${t('signed up')} ${c.created_at.slice(0, 10)}`}
                             {c.mood_7d !== null && ` · ${t('mood')} ${c.mood_7d}`}
                             {c.rating_7d !== null && ` · ${t('day')} ${c.rating_7d}/10`}
                           </small>
@@ -155,6 +160,29 @@ export default function Coach() {
         )}
       </div>
     </main>
+  );
+}
+
+/** The link to send existing customers: they sign up and wait for the coach to activate their plan. */
+function CustomerLink() {
+  const url = `https://app.patricksimiglai.com${CUSTOMER_PATH}`;
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      prompt(t('Copy the link:'), url);
+    }
+  };
+  return (
+    <Card title={t('Invite existing customers')} hint={t('Send this link to customers who already pay you. They create an account without paying and show up here, so you can choose their plan.')}>
+      <div className="row" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <code style={{ wordBreak: 'break-all' }}>{url}</code>
+        <button className="btn btn--ghost" onClick={copy}>{copied ? t('Copied ✓') : t('Copy link')}</button>
+      </div>
+    </Card>
   );
 }
 

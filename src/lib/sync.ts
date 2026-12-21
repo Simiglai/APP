@@ -23,6 +23,7 @@ export type ServerProfile = {
   approved_tiers: Profile['approvedTiers'];
   requested_tier: Profile['requestedTier'];
   requested_at: string | null;
+  access_requested_at?: string | null;
 };
 
 export const toMessage = (row: { id: string; sender_id: string; body: string; created_at: string; read_at: string | null }, me: string): PartnerMessage => ({
