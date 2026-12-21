@@ -891,4 +891,10 @@ export const DA: Record<string, string> = {
   'More': 'Mere',
   'Report': 'Anmeld',
   'Block {name}': 'Bloker {name}',
+  'Members': 'Medlemmer',
+  'Paying members ({n})': 'Betalende medlemmer ({n})',
+  'Not paid yet': 'Ikke betalt endnu',
+  'Created an account but haven’t chosen a plan or paid. They only see the plan page, not your messages, until they pay.': 'Har oprettet en konto, men har ikke valgt niveau eller betalt. De ser kun planvalget, ikke dine beskeder, indtil de betaler.',
+  'No plan': 'Ingen plan',
+  'signed up': 'oprettet',
 };

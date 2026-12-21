@@ -73,6 +73,10 @@ export default function Coach() {
 
   const sorted = [...(clients ?? [])].sort((a, b) => Number(!!pendingRequest(b)) - Number(!!pendingRequest(a)) || b.unread - a.unread || flags(b).length - flags(a).length || a.name.localeCompare(b.name));
   const active = sorted.filter((c) => c.plan_status === 'active' || c.plan_status === 'trialing');
+  // payment failed still counts as a member (flagged); everyone else signed up without paying
+  const isMember = (c: ClientRow) => ['active', 'trialing', 'past_due'].includes(c.plan_status);
+  const members = sorted.filter(isMember);
+  const unpaid = sorted.filter((c) => !isMember(c));
   const needAttention = sorted.filter((c) => flags(c).length || c.unread || pendingRequest(c));
 
   return (
@@ -114,30 +118,40 @@ export default function Coach() {
         ) : sorted.length === 0 ? (
           <p className="empty">{t("No clients yet. When clients sign up in the app they appear here.")}</p>
         ) : (
-          <Card>
-            <div className="list">
-              {sorted.map((c) => {
-                const f = flags(c);
-                return (
-                  <button key={c.id} className="list__item client-row" onClick={() => setOpen(c)}>
-                    <span>
-                      <strong>
-                        {c.name || t('Unnamed')} {c.unread > 0 && <span className="badge">{c.unread}</span>}
-                      </strong>
-                      <small className="muted">
-                        {planById(c.plan).name} · {c.plan_status === 'active' || c.plan_status === 'trialing' ? t('{n}/7 check-ins', { n: c.checkins_7d }) : t('not subscribed')}
-                        {c.mood_7d !== null && ` · ${t('mood')} ${c.mood_7d}`}
-                        {c.rating_7d !== null && ` · ${t('day')} ${c.rating_7d}/10`}
-                      </small>
-                      {pendingRequest(c) && <small className="request">{t('📞 Call requested for {plan} — approve after the call', { plan: planById(pendingRequest(c)!).name })}</small>}
-                      {f.length > 0 && <small className="flag">⚠ {f.join(' · ')}</small>}
-                    </span>
-                    <span aria-hidden>›</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
+          <>
+            {[
+              { title: t('Members'), hint: t('Paying members ({n})', { n: members.length }), rows: members },
+              { title: t('Not paid yet'), hint: t('Created an account but haven’t chosen a plan or paid. They only see the plan page, not your messages, until they pay.'), rows: unpaid },
+            ].filter((g) => g.rows.length > 0).map((g) => (
+              <Card key={g.title} title={g.title} hint={g.hint}>
+                <div className="list">
+                  {g.rows.map((c) => {
+                    const f = flags(c);
+                    const paying = isMember(c);
+                    return (
+                      <button key={c.id} className="list__item client-row" onClick={() => setOpen(c)}>
+                        <span>
+                          <strong>
+                            {c.name || t('Unnamed')} {c.unread > 0 && <span className="badge">{c.unread}</span>}
+                          </strong>
+                          <small className="muted">
+                            {paying
+                              ? `${planById(c.plan).name} · ${t('{n}/7 check-ins', { n: c.checkins_7d })}`
+                              : `${t('No plan')} · ${t('signed up')} ${c.created_at.slice(0, 10)}`}
+                            {c.mood_7d !== null && ` · ${t('mood')} ${c.mood_7d}`}
+                            {c.rating_7d !== null && ` · ${t('day')} ${c.rating_7d}/10`}
+                          </small>
+                          {pendingRequest(c) && <small className="request">{t('📞 Call requested for {plan} — approve after the call', { plan: planById(pendingRequest(c)!).name })}</small>}
+                          {f.length > 0 && <small className="flag">⚠ {f.join(' · ')}</small>}
+                        </span>
+                        <span aria-hidden>›</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Card>
+            ))}
+          </>
         )}
       </div>
     </main>
