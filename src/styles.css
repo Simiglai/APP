@@ -484,3 +484,25 @@ a.brandbar img { height: 26px; }
 .future__key--do { background: var(--ok); }
 .future__sources summary { cursor: pointer; font-weight: 700; color: var(--heading); }
 .future__sources ul { margin: 0; padding-left: 1.1rem; font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+
+/* Patrick's photos */
+.photohead { position: relative; overflow: hidden; border-radius: var(--radius); min-height: 250px; background-size: cover; background-repeat: no-repeat; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; }
+.photohead--tall { min-height: 300px; }
+.photohead::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 22, 44, 0) 20%, rgba(10, 22, 44, 0.55) 55%, rgba(10, 22, 44, 0.92) 100%); }
+.photohead > * { position: relative; }
+.photohead__text { display: flex; flex-direction: column; gap: 4px; }
+.photohead h1 { color: #fff; margin: 0; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+.photohead p { margin: 0; color: rgba(255, 255, 255, 0.9); }
+.photohead__line { font-style: italic; font-weight: 500; margin-top: 6px !important; }
+.card--photo { position: relative; overflow: hidden; color: #fff; border: 0; background-size: cover; background-repeat: no-repeat; min-height: 340px; justify-content: flex-end; }
+.card--photo::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 22, 44, 0) 10%, rgba(10, 22, 44, 0.6) 45%, rgba(10, 22, 44, 0.9) 80%); }
+.card--photo > * { position: relative; }
+.card--photo .quote, .card--photo .quote cite, .card--photo .prompt, .card--photo .identity-reminder { color: #fff; }
+.auth__photo { margin: -16px -16px 0; margin-top: calc(-16px - env(safe-area-inset-top)); height: 300px; background-size: cover; background-position: 50% 30%; position: relative; display: flex; align-items: flex-end; padding: 20px; border-radius: 0 0 28px 28px; overflow: hidden; }
+.auth__photo::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 22, 44, 0.15) 30%, rgba(10, 22, 44, 0.8) 100%); }
+.auth .auth__photo img { position: relative; width: 110px; max-width: 110px; height: auto; margin: 0; }
+.auth__photo + .auth__lang, .auth .auth__lang { z-index: 2; }
+.auth:has(.auth__photo) .auth__lang { top: calc(4px + env(safe-area-inset-top)); color: #fff; border-color: rgba(255, 255, 255, 0.6); background: rgba(10, 22, 44, 0.3); }
+.wl__hero--photo { background-size: cover; background-position: 50% 30%; }
+.wl__hero--photo::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 22, 44, 0.55) 0%, rgba(10, 22, 44, 0.92) 75%); }
+.wl__hero--photo > * { position: relative; z-index: 1; }

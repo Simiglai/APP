@@ -1,3 +1,4 @@
+import { PHOTOS } from '../content/photos';
 import { getLang, t, useLang } from '../i18n';
 import { isExistingCustomer } from '../lib/existingCustomer';
 import { IS_NATIVE, WEB_URL } from '../lib/native';
@@ -61,7 +62,9 @@ export default function Auth() {
   return (
     <div className="onboard auth">
       <LangToggle />
-      <BrandLogo variant="logo" className="onboard__logo" />
+      <div className="auth__photo" style={{ backgroundImage: `url(${PHOTOS.mountain.src})` }}>
+        <img src="/brand/logo-white.png" alt={COACH_NAME} />
+      </div>
       <h1>{mode === 'signup' ? t('Create your account') : mode === 'reset' ? t('Reset your password') : t('Welcome back')}</h1>
       <p className="muted">
         {mode === 'signup'

@@ -1,3 +1,4 @@
+import { PHOTOS } from '../content/photos';
 /**
  * Public pre-launch page: /venteliste (share link: app.patricksimiglai.com/venteliste?ref=instagram).
  * People join the mailing list and get the launch offer: 1 week free.
@@ -48,7 +49,7 @@ export default function Waitlist() {
 
   return (
     <main className="wl">
-      <section className="wl__hero">
+      <section className="wl__hero wl__hero--photo" style={{ backgroundImage: `url(${PHOTOS.river.src})` }}>
         <div className="wl__top">
           <img src="/brand/logo-white.png" alt={COACH_NAME} className="wl__logo" />
           <button className="wl__lang" onClick={() => setLang(lang === 'da' ? 'en' : 'da')}>{lang === 'da' ? 'English' : 'Dansk'}</button>

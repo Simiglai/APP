@@ -1,4 +1,5 @@
-import { t } from './i18n';
+import { getLang, t } from './i18n';
+import type { Photo } from './content/photos';
 import type { ReactNode } from 'react';
 import { formatPrice } from './config';
 import { useStore } from './lib/store';
@@ -162,5 +163,19 @@ export function ComparisonTable({ currency }: { currency: Currency }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Full-width photo of Patrick with a dark fade and white text on top. */
+export function PhotoHead({ photo, title, sub, line = true, tall, children }: { photo: Photo; title?: ReactNode; sub?: ReactNode; line?: boolean; tall?: boolean; children?: ReactNode }) {
+  return (
+    <header className={`photohead${tall ? ' photohead--tall' : ''}`} style={{ backgroundImage: `url(${photo.src})`, backgroundPosition: photo.pos ?? 'center' }}>
+      {children}
+      <div className="photohead__text">
+        {title && <h1>{title}</h1>}
+        {sub && <p>{sub}</p>}
+        {line && <p className="photohead__line">“{photo.line[getLang()]}”</p>}
+      </div>
+    </header>
   );
 }

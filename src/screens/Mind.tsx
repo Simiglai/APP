@@ -1,10 +1,11 @@
+import { PHOTOS } from '../content/photos';
 import { locale, t } from '../i18n';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { hasFeature } from '../lib/plans';
 import { getWorksheets, type Worksheet } from '../content/worksheets';
 import { COACH_NAME } from '../config';
-import { Card, Locked, Scale, TextField } from '../ui';
+import { Card, Locked, Scale, TextField, PhotoHead } from '../ui';
 
 export default function Mind({ onUpgrade, onBack }: { onUpgrade?: () => void; onBack?: () => void }) {
   const { state, activeTier } = useStore();
@@ -18,10 +19,7 @@ export default function Mind({ onUpgrade, onBack }: { onUpgrade?: () => void; on
   return (
     <div className="stack">
       {onBack && <button className="btn btn--link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>{t('‹ Back')}</button>}
-      <header className="page-head">
-        <h1>{t("Mind")}</h1>
-        <p className="muted">{t("Train the mind like you train the body.")}</p>
-      </header>
+      <PhotoHead photo={PHOTOS.nightRiver} tall title={t("Mind")} sub={t("Train the mind like you train the body.")} />
 
       {hasFeature(tier, 'worksheets') ? (
         <Card title={t("Mental worksheets")} hint={t("Do one per week. Share it with your coach when you’re done.")}>

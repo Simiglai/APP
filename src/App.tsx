@@ -8,7 +8,7 @@ import NoMembership from './screens/NoMembership';
 import { CUSTOMER_PATH, isExistingCustomer, rememberExistingCustomer } from './lib/existingCustomer';
 import Auth, { NewPassword } from './screens/Auth';
 import Legal, { PRIVACY_PATH, TERMS_PATH } from './screens/Legal';
-import Waitlist, { WAITLIST_PATH } from './screens/Waitlist';
+import { WAITLIST_PATH } from './screens/Waitlist';
 import Coach from './screens/Coach';
 import Onboarding from './screens/Onboarding';
 import Today from './screens/Today';
@@ -124,7 +124,8 @@ export default function App() {
   // public pages (no login needed)
   if (location.pathname === PRIVACY_PATH) return <Legal page="privacy" />;
   if (location.pathname === TERMS_PATH) return <Legal page="terms" />;
-  if (location.pathname === WAITLIST_PATH) return <Waitlist />;
+  // The waitlist is closed: old /venteliste links go straight to sign-up.
+  if (location.pathname === WAITLIST_PATH) history.replaceState(null, '', '/');
   if (location.pathname === CUSTOMER_PATH) {
     // invite link for existing customers: remember it, then continue as the normal app (sign up → wait for activation)
     rememberExistingCustomer();

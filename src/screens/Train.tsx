@@ -1,10 +1,11 @@
+import { PHOTOS } from '../content/photos';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { addDays, todayKey, weekdayIndex, weekdays } from '../lib/dates';
 import { hasFeature } from '../lib/plans';
 import { COACH_NAME } from '../config';
 import { t } from '../i18n';
-import { Card, Locked } from '../ui';
+import { Card, Locked, PhotoHead } from '../ui';
 import Library, { WorkoutDetail } from './Library';
 
 export const TRAININGPEAKS_URL = 'https://app.trainingpeaks.com';
@@ -31,10 +32,7 @@ export default function Train({ onUpgrade }: { onUpgrade?: () => void }) {
 
   return (
     <div className="stack">
-      <header className="page-head">
-        <h1>{t('Training')}</h1>
-        <p className="muted">{t('Move every day. Tick it off in your check-in.')}</p>
-      </header>
+      <PhotoHead photo={PHOTOS.climb} title={t('Training')} sub={t('Move every day. Tick it off in your check-in.')} />
 
       {personal && (
         <Card title={t('Your personal program')} hint={t('Planned for you by {coach} in TrainingPeaks.', { coach: COACH_NAME })}>

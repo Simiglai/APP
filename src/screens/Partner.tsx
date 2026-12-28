@@ -1,8 +1,9 @@
+import { PHOTOS } from '../content/photos';
 import { locale, t } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { daySummary, useStore } from '../lib/store';
 import { todayKey } from '../lib/dates';
-import { Card, TextField } from '../ui';
+import { Card, TextField, PhotoHead } from '../ui';
 
 const QUICK = () => ['Check-in done ✅', 'Training done 💪', 'Struggling today — need a push', 'Question for you:'].map((q) => t(q));
 
@@ -42,10 +43,7 @@ export default function Partner() {
 
   return (
     <div className="stack">
-      <header className="page-head">
-        <h1>{coach}</h1>
-        <p className="muted">{t("Your coach. Check in every day — I’m watching your progress.")}</p>
-      </header>
+      <PhotoHead photo={PHOTOS.finish} title={coach} sub={t("Your coach. Check in every day — I’m watching your progress.")} line={false} />
 
       <Card title={t("Today’s status")}>
         <ul className="status-list">

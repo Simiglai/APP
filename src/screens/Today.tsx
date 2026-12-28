@@ -1,3 +1,4 @@
+import { photoOfDay } from '../content/photos';
 import { t } from '../i18n';
 import { useState } from 'react';
 import { daySummary, useStore } from '../lib/store';
@@ -54,6 +55,7 @@ export default function Today({ onShare, onWeekly, onTrain }: { onShare: () => v
     onShare();
   };
 
+  const dayPhoto = photoOfDay(date);
   const greeting = (() => {
     const h = new Date().getHours();
     return h < 12 ? t("Good morning") : h < 18 ? t("Good afternoon") : t("Good evening");
@@ -79,7 +81,7 @@ export default function Today({ onShare, onWeekly, onTrain }: { onShare: () => v
         </div>
       </header>
 
-      <Card accent>
+      <section className="card card--photo" style={{ backgroundImage: `url(${dayPhoto.src})`, backgroundPosition: dayPhoto.pos ?? 'center' }}>
         <blockquote className="quote">
           “{quote.text}”
           <cite>— {quote.by}</cite>
@@ -88,7 +90,7 @@ export default function Today({ onShare, onWeekly, onTrain }: { onShare: () => v
           <p className="identity-reminder"><span>{t("Remember who you are:")}</span> {state.profile.identity}</p>
         )}
         <p className="prompt">💭 {dailyPrompt(date)}</p>
-      </Card>
+      </section>
 
       {isSunday && isToday && (
         <Card title={t("It’s Sunday — weekly review")} icon="📅" hint={t("10 minutes to look back, learn, and set next week’s focus.")}>

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { t, useLang } from '../i18n';
+import { PhotoHead } from '../ui';
+import { PHOTOS } from '../content/photos';
 import { FUTURE, METERS, METER_LABEL, STOPS, STOP_LABEL, type Area, type Path, type Stop } from '../content/future';
 
 /** "What happens if…": sleep, food, exercise and mind over 1 week → 5 years, with and without the habit. */
@@ -15,11 +17,8 @@ export default function Future({ onBack }: { onBack?: () => void }) {
 
   return (
     <div className="stack future">
-      <header className="page-head">
-        {onBack && <button className="btn btn--link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>{t('‹ Back')}</button>}
-        <h1>{t('What happens if…')}</h1>
-        <p className="muted">{t('Small choices every day become big differences over time. See what your habits do to you.')}</p>
-      </header>
+      {onBack && <button className="btn btn--link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>{t('‹ Back')}</button>}
+      <PhotoHead photo={PHOTOS.trail} title={t('What happens if…')} sub={t('Small choices every day become big differences over time. See what your habits do to you.')} line={false} />
 
       <div className="future__areas" role="tablist">
         {(Object.keys(content) as Area[]).map((k) => (
