@@ -433,3 +433,5 @@ a.brandbar img { height: 26px; }
 .is-native input, .is-native textarea, .is-native [contenteditable], .is-native p, .is-native li { -webkit-user-select: text; user-select: text; }
 .activity__menu { display: flex; gap: 8px; flex-wrap: wrap; }
 .activity__menu .btn { flex: 1 1 auto; padding: 8px 12px; font-size: 0.85rem; }
+.auth { position: relative; }
+.auth__lang { position: absolute; top: 0; right: 0; background: none; border: 1px solid var(--line); color: inherit; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; }

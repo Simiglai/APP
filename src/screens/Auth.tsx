@@ -1,4 +1,4 @@
-import { getLang, t } from '../i18n';
+import { getLang, t, useLang } from '../i18n';
 import { isExistingCustomer } from '../lib/existingCustomer';
 import { IS_NATIVE, WEB_URL } from '../lib/native';
 import { useState, type FormEvent } from 'react';
@@ -60,6 +60,7 @@ export default function Auth() {
 
   return (
     <div className="onboard auth">
+      <LangToggle />
       <BrandLogo variant="logo" className="onboard__logo" />
       <h1>{mode === 'signup' ? t('Create your account') : mode === 'reset' ? t('Reset your password') : t('Welcome back')}</h1>
       <p className="muted">
@@ -182,5 +183,15 @@ export function NewPassword({ onDone, invite = false }: { onDone: () => void; in
         <button className="btn btn--big" disabled={busy || (invite && !consent)}>{busy ? '…' : invite ? t('Get started') : t('Save new password')}</button>
       </form>
     </div>
+  );
+}
+
+/** Dansk / English switch on the login screen (the app also follows the phone's language, and Me → Language). */
+function LangToggle() {
+  const { lang, setLang } = useLang();
+  return (
+    <button type="button" className="auth__lang" onClick={() => setLang(lang === 'da' ? 'en' : 'da')} aria-label={lang === 'da' ? 'Switch to English' : 'Skift til dansk'}>
+      {lang === 'da' ? 'English' : 'Dansk'}
+    </button>
   );
 }
