@@ -59,9 +59,9 @@ export default function Membership({ onBack, gate }: { onBack?: () => void; gate
         {onBack && (
           <button className="btn btn--link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>{t("‹ Back")}</button>
         )}
-        <h1>{gate ? `${t('Welcome')}${state.profile.name ? `, ${state.profile.name}` : ''}` : t('Membership')}</h1>
+        <h1>{gate ? `${t('Welcome')}${state.profile.name ? `, ${state.profile.name}` : ''}` : t('Personal coaching')}</h1>
         <p className="muted">
-          {gate ? t('Choose your plan to start. You can change or cancel any time.') : t('Choose the level of support that matches your ambition.')}
+          {gate ? t('Personal coaching with {coach}. Have {coach} in your pocket: flexible and easy.', { coach: COACH_NAME }) : t('Have {coach} in your pocket: flexible and easy.', { coach: COACH_NAME })} {t('Fit your plan to your needs: adjust it month by month.')}
         </p>
         <div className="segmented" role="radiogroup" aria-label="Currency">
           {(['DKK', 'USD'] as Currency[]).map((c) => (

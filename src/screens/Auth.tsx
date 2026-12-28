@@ -70,7 +70,7 @@ export default function Auth() {
         {mode === 'signup'
           ? isExistingCustomer()
             ? t('Welcome! As an existing customer you just create your account here, with no payment. {coach} then activates your access.', { coach: COACH_NAME })
-            : t('Daily planning, challenge questions and accountability with {coach}.', { coach: COACH_NAME })
+            : t('Personal coaching with {coach}. Have {coach} in your pocket: flexible and easy.', { coach: COACH_NAME })
           : mode === 'reset'
             ? t('Enter your email and we’ll send you a link to choose a new password.')
             : t('Log in to continue your streak.')}
