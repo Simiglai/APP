@@ -15,6 +15,7 @@ import Today from './screens/Today';
 import Goals from './screens/Goals';
 import Train from './screens/Train';
 import Mind from './screens/Mind';
+import Future from './screens/Future';
 import Partner from './screens/Partner';
 import Me from './screens/Me';
 import WeeklyReview from './screens/WeeklyReview';
@@ -32,8 +33,8 @@ const TABS = [
   { id: 'me', label: 'Me', Icon: IconMe },
 ] as const;
 /** Sub-screens reachable from tabs but not shown in the tab bar. */
-type Screen = (typeof TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind';
-const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me' };
+type Screen = (typeof TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind' | 'future';
+const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me' };
 
 function Shell() {
   const { state, activeTier, userId } = useStore();
@@ -77,12 +78,18 @@ function Shell() {
               <h1>{tr('Health')}</h1>
               <p className="muted">{tr('Food, body and recovery: what you measure, you can improve.')}</p>
             </header>
+            <button className="card future-teaser" onClick={() => go('future')}>
+              <span aria-hidden>⏳</span>
+              <span><strong>{tr('What happens if…')}</strong><small>{tr('See what sleep, food, exercise and stress do to you over a week, a month, a year.')}</small></span>
+              <span aria-hidden>›</span>
+            </button>
             <Health userId={userId} tier={activeTier} onUpgrade={upgrade} />
           </div>
         )}
         {screen === 'mind' && <Mind onUpgrade={upgrade} onBack={() => go(back)} />}
+        {screen === 'future' && <Future onBack={() => go(back)} />}
         {screen === 'partner' && <Partner />}
-        {screen === 'me' && <Me onWeekly={() => go('week')} onGoals={() => go('goals')} onMind={() => go('mind')} onMembership={upgrade} />}
+        {screen === 'me' && <Me onWeekly={() => go('week')} onGoals={() => go('goals')} onMind={() => go('mind')} onFuture={() => go('future')} onMembership={upgrade} />}
         {screen === 'goals' && <Goals onBack={() => go(back)} />}
         {screen === 'week' && <WeeklyReview onBack={() => go(back)} />}
         {screen === 'membership' && <Membership onBack={() => go(back)} />}

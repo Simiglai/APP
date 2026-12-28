@@ -6,7 +6,7 @@ import { deleteAccount } from '../lib/account';
 import { supabase } from '../lib/supabase';
 import { planById, priceLabel } from '../lib/plans';
 
-export default function Me({ onWeekly, onGoals, onMind, onMembership }: { onWeekly: () => void; onGoals: () => void; onMind: () => void; onMembership?: () => void }) {
+export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }: { onWeekly: () => void; onGoals: () => void; onMind: () => void; onFuture?: () => void; onMembership?: () => void }) {
   const { state, updateProfile, getDay, streak, activeTier, syncStatus, userId } = useStore();
   const p = state.profile;
   const { lang, setLang } = useLang();
@@ -55,6 +55,12 @@ export default function Me({ onWeekly, onGoals, onMind, onMembership }: { onWeek
       <Card title={t("Weekly review")} icon="📅" hint={t("Every Sunday: score the week and set next week’s focus.")}>
         <button className="btn" onClick={onWeekly}>{t("Open weekly review")}</button>
       </Card>
+
+      {onFuture && (
+        <Card title={t('What happens if…')} hint={t('See what sleep, food, exercise and stress do to you over a week, a month, a year.')}>
+          <button className="btn" onClick={onFuture}>{t('See the difference')}</button>
+        </Card>
+      )}
 
       <Card title={t('Mind')} hint={t('Mental exercises and events.')}>
         <button className="btn" onClick={onMind}>{t('Open Mind')}</button>
