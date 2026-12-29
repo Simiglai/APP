@@ -78,8 +78,10 @@ function PrivacyDA() {
           <li>Bogføring af betalinger — GDPR art. 6, stk. 1, litra c (retlig forpligtelse).</li>
           <li>Hvis du selv slår deling til under <b>Team</b>: at vise din træning til de andre medlemmer — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke). Du kan slå det fra når som helst.</li>
           <li>Sundhed: at gemme dine sundhedsdata og lade AI beregne makroer fra billeder af måltider og besvare dine spørgsmål ud fra dine egne data — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke, som du giver, første gang du åbner Sundhed).</li>
+          <li>Den gratis udfordring Unbreakable 30: at gemme dine afkrydsede dage og noter — GDPR art. 6, stk. 1, litra b (aftale).</li>
+          <li>Tips og tilbud på email, kun hvis du har sat flueben ved det — GDPR art. 6, stk. 1, litra a (samtykke). Du kan afmelde dig når som helst.</li>
         </ul>
-        <p>Vi bruger ikke dine data til markedsføring, sælger dem ikke og bruger ingen sporings- eller reklamecookies.</p>
+        <p>Ud over emails, du selv har sagt ja til, bruger vi ikke dine data til markedsføring. Vi sælger dem ikke og bruger ingen sporings- eller reklamecookies.</p>
       </Section>
       <Section title="4. Hvem har adgang?">
         <p>Kun du og din coach, {COACH_NAME}. Har du slået deling til under <b>Team</b>, kan de andre betalende medlemmer se dit fornavn, din gennemførte træning, de aktiviteter, du selv deler, og dine stimer, samt give dig 👏 og skrive kommentarer. Dit humør, din søvn, din mad, dine noter og refleksioner deles aldrig. Vi bruger disse databehandlere til at drive tjenesten:</p>
@@ -143,8 +145,10 @@ function PrivacyEN() {
           <li>Bookkeeping of payments — GDPR Art. 6(1)(c) (legal obligation).</li>
           <li>If you turn on sharing under <b>Team</b>: showing your training to the other members — GDPR Art. 9(2)(a) (explicit consent). You can turn it off at any time.</li>
           <li>Health: storing your health data and letting AI estimate macros from meal photos and answer your questions from your own data — GDPR Art. 9(2)(a) (explicit consent, given the first time you open Health).</li>
+          <li>The free Unbreakable 30 challenge: storing the days you tick off and your notes — GDPR Art. 6(1)(b) (contract).</li>
+          <li>Tips and offers by email, only if you ticked the box — GDPR Art. 6(1)(a) (consent). You can unsubscribe at any time.</li>
         </ul>
-        <p>We do not use your data for marketing, never sell it, and use no tracking or advertising cookies.</p>
+        <p>Apart from emails you said yes to, we do not use your data for marketing. We never sell it and use no tracking or advertising cookies.</p>
       </Section>
       <Section title="4. Who has access?">
         <p>Only you and your coach, {COACH_NAME}. If you turn on sharing under <b>Team</b>, the other paying members can see your first name, your completed training, the activities you share yourself and your streaks, and can give you 👏 and comment. Your mood, sleep, food, notes and reflections are never shared. We use these processors to run the service:</p>

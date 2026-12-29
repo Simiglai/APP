@@ -17,6 +17,7 @@ export type Profile = {
   requestedTier: Tier | null; // plan the client booked a call for
   requestedAt: string | null;
   accessRequestedAt?: string | null; // came via the existing-customer link and waits for activation
+  challengeStart?: string | null; // Unbreakable 30 start date (YYYY-MM-DD)
   currency: Currency;
   onboarded: boolean;
 };

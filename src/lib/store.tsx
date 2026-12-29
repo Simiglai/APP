@@ -287,6 +287,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
             plan: profile.plan,
             planStatus: profile.plan_status,
             approvedTiers: profile.approved_tiers ?? [],
+            challengeStart: profile.challenge_start ?? null,
           },
         };
       });

@@ -1,3 +1,5 @@
+import { CHALLENGE_LENGTH } from '../content/challenge';
+import { GRACE_DAYS, challengeDay } from '../lib/challenge';
 import { photoOfDay } from '../content/photos';
 import { t } from '../i18n';
 import { useState } from 'react';
@@ -19,7 +21,7 @@ const MEAL_LABELS: [keyof Meals, string][] = [
   ['snacks', t("Snacks")],
 ];
 
-export default function Today({ onShare, onWeekly, onTrain }: { onShare: () => void; onWeekly: () => void; onTrain: () => void }) {
+export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onShare: () => void; onWeekly: () => void; onTrain: () => void; onChallenge?: () => void }) {
   const { state, getDay, updateDay, streak, sendMessage, activeTier } = useStore();
   const [date, setDate] = useState(todayKey());
   const d = getDay(date);
@@ -91,6 +93,22 @@ export default function Today({ onShare, onWeekly, onTrain }: { onShare: () => v
         )}
         <p className="prompt">💭 {dailyPrompt(date)}</p>
       </section>
+
+      {isToday && onChallenge && (() => {
+        const start = state.profile.challengeStart;
+        const n = start ? challengeDay(start) : 0;
+        if (start && n > CHALLENGE_LENGTH + GRACE_DAYS) return null;
+        return (
+          <button className="card today-challenge" onClick={onChallenge}>
+            <span aria-hidden>🔥</span>
+            <span>
+              <strong>Unbreakable 30</strong>
+              <small>{start ? t('Day {n} of 30: open today’s task', { n: Math.min(n, CHALLENGE_LENGTH) }) : t('30 days. No excuses. Start the free challenge.')}</small>
+            </span>
+            <span aria-hidden>›</span>
+          </button>
+        );
+      })()}
 
       {isSunday && isToday && (
         <Card title={t("It’s Sunday — weekly review")} icon="📅" hint={t("10 minutes to look back, learn, and set next week’s focus.")}>

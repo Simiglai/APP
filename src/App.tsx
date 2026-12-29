@@ -16,6 +16,8 @@ import Goals from './screens/Goals';
 import Train from './screens/Train';
 import Mind from './screens/Mind';
 import Future from './screens/Future';
+import Challenge from './screens/Challenge';
+import { CHALLENGE_PATH, cameForChallenge, rememberChallenge } from './lib/challenge';
 import Partner from './screens/Partner';
 import Me from './screens/Me';
 import WeeklyReview from './screens/WeeklyReview';
@@ -33,8 +35,8 @@ const TABS = [
   { id: 'me', label: 'Me', Icon: IconMe },
 ] as const;
 /** Sub-screens reachable from tabs but not shown in the tab bar. */
-type Screen = (typeof TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind' | 'future';
-const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me' };
+type Screen = (typeof TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind' | 'future' | 'challenge';
+const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me', challenge: 'today' };
 
 function Shell() {
   const { state, activeTier, userId } = useStore();
@@ -43,6 +45,7 @@ function Shell() {
     return q.has('checkout') ? 'membership' : q.has('strava') ? 'health' : 'today';
   });
   const [back, setBack] = useState<Screen>('me');
+  const [plans, setPlans] = useState(false);
   // Android back button: sub-screen → its tab, other tabs → Today, Today → leave the app
   useBackButton(() => {
     if (PARENT[screen]) return setScreen(back), true;
@@ -51,6 +54,24 @@ function Shell() {
   });
 
   if (state.profile.role === 'coach') return <Coach />;
+  // free Unbreakable 30 participants: the challenge, and the plans when they want to continue
+  if (!activeTier && (state.profile.challengeStart || cameForChallenge()) && !isExistingCustomer()) {
+    return (
+      <main className="app">
+        {plans ? (
+          <Membership gate onBack={() => setPlans(false)} />
+        ) : (
+          <>
+            <Challenge member={false} onContinue={CAN_BUY ? () => setPlans(true) : undefined} />
+            <div className="stack center" style={{ marginTop: 16 }}>
+              {CAN_BUY && <button className="btn btn--link" onClick={() => setPlans(true)}>{tr('See the plans')}</button>}
+              <button className="btn btn--link" onClick={() => supabase.auth.signOut()}>{tr('Log out')}</button>
+            </div>
+          </>
+        )}
+      </main>
+    );
+  }
   if (!state.profile.onboarded) return <main className="app"><Onboarding /></main>;
   if (!activeTier) {
     const existing = isExistingCustomer() || !!state.profile.accessRequestedAt;
@@ -69,7 +90,7 @@ function Shell() {
   return (
     <>
       <main className="app">
-        {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onTrain={() => go('train')} />}
+        {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onTrain={() => go('train')} onChallenge={() => go('challenge')} />}
         {screen === 'train' && <Train onUpgrade={upgrade} />}
         {screen === 'team' && <Team />}
         {screen === 'health' && (
@@ -88,6 +109,7 @@ function Shell() {
         )}
         {screen === 'mind' && <Mind onUpgrade={upgrade} onBack={() => go(back)} />}
         {screen === 'future' && <Future onBack={() => go(back)} />}
+        {screen === 'challenge' && <Challenge member onBack={() => go(back)} />}
         {screen === 'partner' && <Partner />}
         {screen === 'me' && <Me onWeekly={() => go('week')} onGoals={() => go('goals')} onMind={() => go('mind')} onFuture={() => go('future')} onMembership={upgrade} />}
         {screen === 'goals' && <Goals onBack={() => go(back)} />}
@@ -126,6 +148,11 @@ export default function App() {
   if (location.pathname === TERMS_PATH) return <Legal page="terms" />;
   // The waitlist is closed: old /venteliste links go straight to sign-up.
   if (location.pathname === WAITLIST_PATH) history.replaceState(null, '', '/');
+  if (location.pathname === CHALLENGE_PATH) {
+    // public challenge link: sign-up shows the free Unbreakable 30 version
+    rememberChallenge();
+    history.replaceState(null, '', '/');
+  }
   if (location.pathname === CUSTOMER_PATH) {
     // invite link for existing customers: remember it, then continue as the normal app (sign up → wait for activation)
     rememberExistingCustomer();

@@ -1,3 +1,4 @@
+import { challengeDay } from '../lib/challenge';
 import { locale, t } from '../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
@@ -29,6 +30,9 @@ type ClientRow = {
   requested_at: string | null;
   approved_tiers: Tier[];
   access_requested_at: string | null;
+  challenge_start: string | null;
+  challenge_done: number;
+  marketing_consent_at: string | null;
 };
 
 /** Asked for a call about Perform/Elite and not approved for it yet. */
@@ -79,7 +83,8 @@ export default function Coach() {
   const isMember = (c: ClientRow) => ['active', 'trialing', 'past_due'].includes(c.plan_status);
   const members = sorted.filter(isMember);
   const waiting = sorted.filter((c) => !isMember(c) && c.access_requested_at);
-  const unpaid = sorted.filter((c) => !isMember(c) && !c.access_requested_at);
+  const challengers = sorted.filter((c) => !isMember(c) && !c.access_requested_at && c.challenge_start);
+  const unpaid = sorted.filter((c) => !isMember(c) && !c.access_requested_at && !c.challenge_start);
   const needAttention = sorted.filter((c) => flags(c).length || c.unread || pendingRequest(c) || (c.access_requested_at && !['active', 'trialing', 'past_due'].includes(c.plan_status)));
 
   return (
@@ -126,6 +131,7 @@ export default function Coach() {
             {[
               { title: t('Existing customers: activate'), hint: t('Came via your customer link. Open them and choose their plan under “Plan”: they get access right away, without paying in the app.'), rows: waiting },
               { title: t('Members'), hint: t('Paying members ({n})', { n: members.length }), rows: members },
+              { title: 'Unbreakable 30', hint: t('Free challenge ({n}). Day 21–30 is the best time to invite them to continue.', { n: challengers.length }), rows: challengers },
               { title: t('Not paid yet'), hint: t('Created an account but haven’t chosen a plan or paid. They only see the plan page, not your messages, until they pay.'), rows: unpaid },
             ].filter((g) => g.rows.length > 0).map((g) => (
               <Card key={g.title} title={g.title} hint={g.hint}>
@@ -142,6 +148,8 @@ export default function Coach() {
                           <small className="muted">
                             {paying
                               ? `${planById(c.plan).name} · ${t('{n}/7 check-ins', { n: c.checkins_7d })}`
+                              : c.challenge_start && !c.access_requested_at
+                              ? `${t('Day {n} of 30', { n: Math.min(30, challengeDay(c.challenge_start)) })} · ${t('{n} days done', { n: c.challenge_done })}${c.marketing_consent_at ? ' · ✉️' : ''}`
                               : `${c.access_requested_at ? t('Existing customer') : t('No plan')} · ${t('signed up')} ${c.created_at.slice(0, 10)}`}
                             {c.mood_7d !== null && ` · ${t('mood')} ${c.mood_7d}`}
                             {c.rating_7d !== null && ` · ${t('day')} ${c.rating_7d}/10`}

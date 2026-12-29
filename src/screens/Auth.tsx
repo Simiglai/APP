@@ -1,6 +1,7 @@
 import { PHOTOS } from '../content/photos';
 import { getLang, t, useLang } from '../i18n';
 import { isExistingCustomer } from '../lib/existingCustomer';
+import { cameForChallenge } from '../lib/challenge';
 import { IS_NATIVE, WEB_URL } from '../lib/native';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
@@ -14,6 +15,8 @@ export default function Auth() {
   const [sent, setSent] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [marketing, setMarketing] = useState(false);
+  const challenge = cameForChallenge() && !isExistingCustomer();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +33,7 @@ export default function Auth() {
         password,
         options: {
           emailRedirectTo: location.origin,
-          data: { name: name.trim(), language: getLang(), currency: defaultCurrency(), consent_version: LEGAL_VERSION },
+          data: { name: name.trim(), language: getLang(), currency: defaultCurrency(), consent_version: LEGAL_VERSION, ...(challenge ? { challenge: 'unbreakable30', marketing: marketing ? 'true' : 'false' } : {}) },
         },
       });
       setBusy(false);
@@ -62,13 +65,16 @@ export default function Auth() {
   return (
     <div className="onboard auth">
       <LangToggle />
-      <div className="auth__photo" style={{ backgroundImage: `url(${PHOTOS.mountain.src})` }}>
+      <div className="auth__photo" style={{ backgroundImage: `url(${(challenge ? PHOTOS.river : PHOTOS.mountain).src})` }}>
         <img src="/brand/logo-white.png" alt={COACH_NAME} />
       </div>
-      <h1>{mode === 'signup' ? t('Create your account') : mode === 'reset' ? t('Reset your password') : t('Welcome back')}</h1>
+      {challenge && mode === 'signup' && <span className="tag tag--challenge" style={{ alignSelf: 'flex-start' }}>{t('Free · no card needed')}</span>}
+      <h1>{mode === 'signup' && challenge ? t('Start Unbreakable 30') : mode === 'signup' ? t('Create your account') : mode === 'reset' ? t('Reset your password') : t('Welcome back')}</h1>
       <p className="muted">
         {mode === 'signup'
-          ? isExistingCustomer()
+          ? challenge
+            ? t('30 days. No excuses. One task a day with {coach}: body, mind and courage. You start today.', { coach: COACH_NAME })
+            : isExistingCustomer()
             ? t('Welcome! As an existing customer you just create your account here, with no payment. {coach} then activates your access.', { coach: COACH_NAME })
             : t('Personal coaching with {coach}. Have {coach} in your pocket: flexible and easy.', { coach: COACH_NAME })
           : mode === 'reset'
@@ -111,10 +117,16 @@ export default function Auth() {
             </span>
           </label>
         )}
+        {mode === 'signup' && challenge && (
+          <label className="consent">
+            <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
+            <span>{t('Yes please: send me tips and offers from {coach} by email. You can unsubscribe at any time.', { coach: COACH_NAME })}</span>
+          </label>
+        )}
         {sent && <p className="done-banner">{t("✓ Check your email for the reset link.")}</p>}
         {error && <p className="error">{error}</p>}
         <button className="btn btn--big" disabled={busy || (mode === 'signup' && !consent)}>
-          {busy ? '…' : mode === 'signup' ? t('Create account') : mode === 'reset' ? t('Send reset link') : t('Log in')}
+          {busy ? '…' : mode === 'signup' && challenge ? t('Start for free') : mode === 'signup' ? t('Create account') : mode === 'reset' ? t('Send reset link') : t('Log in')}
         </button>
       </form>
       {IS_NATIVE ? (

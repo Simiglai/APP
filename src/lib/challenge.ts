@@ -1,0 +1,25 @@
+/**
+ * Unbreakable 30 (free 30-day challenge). The public link app.patricksimiglai.com/unbreakable remembers
+ * (on this device) that the person came for the challenge, so sign-up shows the challenge version.
+ */
+import { CHALLENGE_LENGTH } from '../content/challenge';
+import { todayKey } from './dates';
+
+export const CHALLENGE_PATH = '/unbreakable';
+const KEY = 'ps-challenge';
+
+export function rememberChallenge() {
+  try { localStorage.setItem(KEY, '1'); } catch { /* private mode */ }
+}
+export function cameForChallenge() {
+  try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
+}
+export function forgetChallenge() {
+  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+}
+
+/** Day number today (1 = start date). */
+export const challengeDay = (start: string, today = todayKey()) => Math.round((Date.parse(today) - Date.parse(start)) / 86_400_000) + 1;
+/** A few days after day 30 to finish the finale and catch up. */
+export const GRACE_DAYS = 3;
+export const challengeRunning = (start: string | null | undefined) => !!start && challengeDay(start) <= CHALLENGE_LENGTH + GRACE_DAYS;
