@@ -558,3 +558,8 @@ a.brandbar img { height: 26px; }
 .today-challenge strong { color: var(--heading); }
 .today-challenge small { color: var(--muted); }
 .today-challenge > span:first-child { font-size: 1.8rem; }
+
+.challenge__countdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.challenge__countdown > div { background: rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 12px 4px; display: flex; flex-direction: column; align-items: center; }
+.challenge__countdown strong { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.challenge__countdown span { font-size: 0.72rem; opacity: 0.8; margin-top: 4px; }

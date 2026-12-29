@@ -1,7 +1,7 @@
 import { PHOTOS } from '../content/photos';
 import { getLang, t, useLang } from '../i18n';
 import { isExistingCustomer } from '../lib/existingCustomer';
-import { cameForChallenge } from '../lib/challenge';
+import { cameForChallenge, joinsCohort } from '../lib/challenge';
 import { IS_NATIVE, WEB_URL } from '../lib/native';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
@@ -73,7 +73,9 @@ export default function Auth() {
       <p className="muted">
         {mode === 'signup'
           ? challenge
-            ? t('30 days. No excuses. One task a day with {coach}: body, mind and courage. You start today.', { coach: COACH_NAME })
+            ? joinsCohort()
+              ? t('30 days. No excuses. One task a day with {coach}: body, mind and courage. Everyone starts together on 1 January.', { coach: COACH_NAME })
+              : t('30 days. No excuses. One task a day with {coach}: body, mind and courage. You start today.', { coach: COACH_NAME })
             : isExistingCustomer()
             ? t('Welcome! As an existing customer you just create your account here, with no payment. {coach} then activates your access.', { coach: COACH_NAME })
             : t('Personal coaching with {coach}. Have {coach} in your pocket: flexible and easy.', { coach: COACH_NAME })

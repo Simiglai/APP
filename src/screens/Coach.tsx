@@ -149,7 +149,7 @@ export default function Coach() {
                             {paying
                               ? `${planById(c.plan).name} · ${t('{n}/7 check-ins', { n: c.checkins_7d })}`
                               : c.challenge_start && !c.access_requested_at
-                              ? `${t('Day {n} of 30', { n: Math.min(30, challengeDay(c.challenge_start)) })} · ${t('{n} days done', { n: c.challenge_done })}${c.marketing_consent_at ? ' · ✉️' : ''}`
+                              ? `${challengeDay(c.challenge_start) < 1 ? t('Starts {date}', { date: c.challenge_start }) : t('Day {n} of 30', { n: Math.min(30, challengeDay(c.challenge_start)) })} · ${t('{n} days done', { n: c.challenge_done })}${c.marketing_consent_at ? ' · ✉️' : ''}`
                               : `${c.access_requested_at ? t('Existing customer') : t('No plan')} · ${t('signed up')} ${c.created_at.slice(0, 10)}`}
                             {c.mood_7d !== null && ` · ${t('mood')} ${c.mood_7d}`}
                             {c.rating_7d !== null && ` · ${t('day')} ${c.rating_7d}/10`}

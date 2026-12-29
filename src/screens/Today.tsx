@@ -103,7 +103,7 @@ export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onS
             <span aria-hidden>🔥</span>
             <span>
               <strong>Unbreakable 30</strong>
-              <small>{start ? t('Day {n} of 30: open today’s task', { n: Math.min(n, CHALLENGE_LENGTH) }) : t('30 days. No excuses. Start the free challenge.')}</small>
+              <small>{start && n < 1 ? t('Starts in {n} days. You’re in.', { n: 1 - n }) : start ? t('Day {n} of 30: open today’s task', { n: Math.min(n, CHALLENGE_LENGTH) }) : t('30 days. No excuses. Start the free challenge.')}</small>
             </span>
             <span aria-hidden>›</span>
           </button>

@@ -6,6 +6,9 @@ import { CHALLENGE_LENGTH } from '../content/challenge';
 import { todayKey } from './dates';
 
 export const CHALLENGE_PATH = '/unbreakable';
+/** The current round (must match challenge_cohort_start() in the database). Sign-ups until a week after join it. */
+export const COHORT_START = '2027-01-01';
+export const joinsCohort = (today = todayKey()) => challengeDay(COHORT_START, today) <= 7;
 const KEY = 'ps-challenge';
 
 export function rememberChallenge() {

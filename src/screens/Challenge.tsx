@@ -11,17 +11,59 @@ import { PhotoHead } from '../ui';
 
 type Done = { day: number; note: string };
 
-/** Time left until local midnight, as h:mm:ss. Ticks every second. */
-function useTimeLeftToday() {
+/** Seconds until a moment (default: local midnight tonight). Ticks every second. */
+function useSecondsLeft(until?: () => Date) {
   const calc = () => {
     const now = new Date();
-    const end = new Date(now); end.setHours(24, 0, 0, 0);
-    const s = Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
-    return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    const end = until ? until() : (() => { const e = new Date(now); e.setHours(24, 0, 0, 0); return e; })();
+    return Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
   };
   const [left, setLeft] = useState(calc);
   useEffect(() => { const id = window.setInterval(() => setLeft(calc()), 1000); return () => window.clearInterval(id); }, []);
   return left;
+}
+const hms = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+function useTimeLeftToday() { return hms(useSecondsLeft()); }
+
+/** Before the round starts: a countdown to day 1 and what to prepare. */
+function BeforeStart({ start, onBack }: { start: string; onBack?: () => void }) {
+  const { lang } = useLang();
+  const left = useSecondsLeft(() => { const [y, m, d] = start.split('-').map(Number); return new Date(y, m - 1, d); });
+  const days = Math.floor(left / 86400);
+  const date = new Date(`${start}T12:00:00`).toLocaleDateString(lang === 'da' ? 'da-DK' : 'en-GB', { day: 'numeric', month: 'long' });
+  const share = async () => {
+    const text = t('I’m doing Unbreakable 30 with {coach}, starting {date}. Join me?', { coach: COACH_NAME, date });
+    const url = `https://app.patricksimiglai.com${CHALLENGE_PATH}`;
+    try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); alert(t('Copied: paste it in your story or a message.')); } } catch { /* cancelled */ }
+  };
+  return (
+    <div className="stack challenge">
+      {onBack && <button className="btn btn--link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>{t('‹ Back')}</button>}
+      <section className="card card--accent challenge__count">
+        <p className="challenge__brand">UNBREAKABLE 30</p>
+        <p className="challenge__big">{t('You’re in. We start {date}.', { date })}</p>
+        <div className="challenge__countdown">
+          {[[days, t('days')], [Math.floor((left % 86400) / 3600), t('hours')], [Math.floor((left % 3600) / 60), t('min')], [left % 60, t('sec')]].map(([n, l]) => (
+            <div key={String(l)}><strong>{String(n).padStart(2, '0')}</strong><span>{l}</span></div>
+          ))}
+        </div>
+        <p className="challenge__clock">{t('Everyone starts together. Day 1 opens at midnight.')}</p>
+      </section>
+      <section className="card">
+        <header className="card__head"><h2>{t('Get ready')}</h2></header>
+        <ul className="plan__list">
+          <li>{t('Decide why you’re doing it: that’s day 1’s task.')}</li>
+          <li>{t('Plan when you’ll do your 30 minutes of movement every day.')}</li>
+          <li>{t('Find someone to do it with: it’s much easier together.')}</li>
+        </ul>
+        <div className="challenge__three">
+          <span>{t('Every day for 30 days:')}</span>
+          <ul>{DAILY_THREE[lang].map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+        <button className="btn btn--big" onClick={share}>{t('Invite a friend')}</button>
+      </section>
+    </div>
+  );
 }
 
 /** Unbreakable 30: one task a day for 30 days, with a countdown to the finale. */
@@ -63,6 +105,7 @@ export default function Challenge({ onBack, onContinue, member }: { onBack?: () 
     );
   }
 
+  if (challengeDay(start) < 1) return <BeforeStart start={start} onBack={onBack} />;
   return <Running start={start} done={done} reload={load} onBack={onBack} onContinue={onContinue} member={member} />;
 }
 
