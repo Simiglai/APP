@@ -1,0 +1,86 @@
+// Unbreakable 30: every morning, email each participant the day's task (DA/EN).
+// Called daily by pg_cron. Safe to call any number of times: it only sends the mails that are due, and
+// challenge_mail_log keeps one mail per person per day, so a stray call sends nothing extra.
+// GET ?u=<user id>&s=<signature> unsubscribes (the link at the bottom of every mail).
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { CHALLENGE, CHALLENGE_LENGTH, DAILY_THREE } from '../../../src/content/challenge.ts';
+
+const APP = 'https://app.patricksimiglai.com';
+const FROM = 'Patrick Simiglai <noreply@patricksimiglai.com>';
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+const FN = `${Deno.env.get('SUPABASE_URL')}/functions/v1/challenge-mail`;
+
+async function sign(id: string) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')! + ':unsub'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(id));
+  return Array.from(new Uint8Array(sig).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const page = (msg: string) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;padding:40px;text-align:center"><p>${msg}</p><p><a href="${APP}">Patrick Simiglai</a></p>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+
+function mail(lang: 'da' | 'en', name: string, n: number, unsub: string) {
+  const day = CHALLENGE[lang][n - 1];
+  const da = lang === 'da';
+  const left = CHALLENGE_LENGTH - n;
+  const hi = name ? (da ? `Godmorgen ${esc(name)}` : `Good morning ${esc(name)}`) : (da ? 'Godmorgen' : 'Good morning');
+  const subject = da ? `Dag ${n} af 30: ${day.title}` : `Day ${n} of 30: ${day.title}`;
+  const countdown = left === 0 ? (da ? 'Finalen er i dag 🏁' : 'The finale is today 🏁') : da ? `${left} dage til finalen` : `${left} days to the finale`;
+  const html = `<!doctype html><html><body style="margin:0;background:#f1f1f1;font-family:Helvetica,Arial,sans-serif;color:#1c2333">
+<div style="max-width:520px;margin:0 auto;padding:24px 16px">
+ <div style="background:#13264a;color:#fff;border-radius:18px;padding:24px;text-align:center">
+  <div style="letter-spacing:.2em;font-size:12px;font-weight:700;opacity:.8">UNBREAKABLE 30</div>
+  <div style="font-size:56px;font-weight:700;line-height:1.1;margin-top:8px">${n}</div>
+  <div style="opacity:.8">${da ? 'af 30' : 'of 30'} · ${countdown}</div>
+ </div>
+ <div style="background:#fff;border-radius:18px;padding:24px;margin-top:14px">
+  <p style="margin:0 0 6px">${hi},</p>
+  <div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b7280">${esc(day.week)}</div>
+  <h1 style="margin:4px 0 10px;font-size:24px;color:#13264a">${esc(day.title)}</h1>
+  <p style="font-size:17px;font-weight:600;line-height:1.4;margin:0 0 10px">${esc(day.task)}</p>
+  <p style="color:#4b5563;line-height:1.5;margin:0 0 16px">${esc(day.why)}</p>
+  <div style="background:#f3f4f6;border-radius:12px;padding:12px 14px;font-size:14px"><b>${da ? 'Og som hver dag:' : 'And as every day:'}</b><br>${DAILY_THREE[lang].map((x) => `• ${esc(x)}`).join('<br>')}</div>
+  <p style="text-align:center;margin:22px 0 4px"><a href="${APP}" style="background:#13264a;color:#fff;text-decoration:none;font-weight:700;letter-spacing:.08em;padding:14px 26px;border-radius:12px;display:inline-block">${da ? 'MARKÉR DAGEN SOM KLARET' : 'TICK OFF THE DAY'}</a></p>
+ </div>
+ <p style="font-size:12px;color:#6b7280;text-align:center;line-height:1.5">${da ? 'Du får denne mail, fordi du er med i Unbreakable 30.' : 'You get this email because you joined Unbreakable 30.'}<br><a href="${unsub}" style="color:#6b7280">${da ? 'Stop de daglige mails' : 'Stop the daily emails'}</a></p>
+</div></body></html>`;
+  const text = `${hi},\n\n${subject}\n\n${day.task}\n\n${day.why}\n\n${APP}\n\n${da ? 'Stop de daglige mails' : 'Stop the daily emails'}: ${unsub}`;
+  return { subject, html, text };
+}
+
+Deno.serve(async (req) => {
+  const url = new URL(req.url);
+  if (req.method === 'GET') {
+    const u = url.searchParams.get('u') ?? '', s = url.searchParams.get('s') ?? '';
+    if (!/^[0-9a-f-]{36}$/.test(u) || s !== (await sign(u))) return page('Link not valid.');
+    await admin.from('profiles').update({ challenge_mails: false }).eq('id', u);
+    return page('Du får ikke flere daglige mails fra Unbreakable 30. Du kan stadig klare dagene i appen.<br><br>You won’t get more daily Unbreakable 30 emails. You can still tick off the days in the app.');
+  }
+  const key = Deno.env.get('RESEND_API_KEY');
+  if (!key) return new Response(JSON.stringify({ error: 'RESEND_API_KEY missing' }), { status: 500 });
+  // ?test=<email>&day=<n>: preview one day's mail to one address. Only with the service role key, never from the public.
+  const isAdmin = req.headers.get('Authorization') === `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`;
+  const only = isAdmin ? url.searchParams.get('test') : null;
+
+  const { data: due, error } = only ? { data: [{ id: '00000000-0000-0000-0000-000000000000', name: 'Patrick', language: 'da', day: Number(url.searchParams.get('day') ?? 1), email: only }], error: null }
+    : await admin.rpc('challenge_mail_due');
+  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+
+  let sent = 0, failed = 0;
+  for (const p of due as { id: string; name: string; language: string; day: number; email: string }[]) {
+    if (!only) {
+      // claim first, so two runs can never send the same mail twice
+      const { error: dup } = await admin.from('challenge_mail_log').insert({ user_id: p.id, day: p.day });
+      if (dup) continue;
+    }
+    const lang = p.language === 'da' ? 'da' : 'en';
+    const m = mail(lang, (p.name ?? '').split(' ')[0], p.day, `${FN}?u=${p.id}&s=${await sign(p.id)}`);
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: FROM, to: p.email, subject: m.subject, html: m.html, text: m.text, headers: { 'List-Unsubscribe': `<${FN}?u=${p.id}&s=${await sign(p.id)}>` } }),
+    });
+    if (r.ok) sent++;
+    else { failed++; console.error('resend', r.status, await r.text()); if (!only) await admin.from('challenge_mail_log').delete().eq('user_id', p.id).eq('day', p.day); }
+  }
+  return new Response(JSON.stringify({ due: due!.length, sent, failed }), { headers: { 'Content-Type': 'application/json' } });
+});
