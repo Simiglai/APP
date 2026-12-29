@@ -121,6 +121,12 @@ export function PlanPrice({ plan, currency }: { plan: Plan; currency: Currency }
         {formatPrice(plan.price[cur] as number, cur)}
         <span>/{plan.billing === '12months' ? t('12 months') : t('month')}</span>
       </p>
+      {plan.launch && (
+        <p className="small plan__launch">🎉 {t('Opening price. Later {price}/month: join now and keep yours.', { price: formatPrice(plan.launch[cur], cur) })}</p>
+      )}
+      {plan.addOn && (
+        <p className="muted small">{t('Basic + {price}/month', { price: formatPrice(plan.addOn[cur], cur) })}</p>
+      )}
       {plan.monthlyEquivalent && (
         <p className="muted small plan__equiv">
           {t('≈ {price}/month · paid upfront, no automatic renewal', { price: formatPrice(plan.monthlyEquivalent, 'DKK') })}
@@ -140,7 +146,7 @@ export function ComparisonTable({ currency }: { currency: Currency }) {
             <th />
             {PLANS.map((p) => (
               <th key={p.id} scope="col">
-                <span className="compare__name">{p.name === 'Accountable' ? 'Account\u00ADable' : p.name}</span>
+                <span className="compare__name">{p.name}</span>
                 <span className="compare__price">{priceLabel(p, currency)}</span>
               </th>
             ))}

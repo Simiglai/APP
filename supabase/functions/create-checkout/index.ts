@@ -1,5 +1,5 @@
-// Creates a Stripe Checkout session for a monthly PS Daily plan.
-// POST { tier: 'accountable'|'perform'|'elite', currency: 'dkk'|'usd', returnUrl } → { url }
+// Creates a Stripe Checkout session for a plan, or for 1:1 sessions bought on top.
+// POST { tier, currency, returnUrl } or { addon, returnUrl } → { url }
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const cors = {
@@ -24,8 +24,45 @@ async function stripe(path: string, params?: Record<string, string>, method = pa
 }
 
 const TIERS = ['accountable', 'perform', 'elite', 'private'];
-/** Stripe price lookup keys (Private = 12 months paid upfront, DKK only). */
-const LOOKUP: Record<string, string> = { accountable: 'ps_accountable_monthly', perform: 'ps_perform_monthly', elite: 'ps_elite_monthly', private: 'ps_private_12m' };
+/**
+ * Current monthly prices (whole kroner / dollars). The lookup key carries the price, so a new price
+ * becomes a new Stripe price: people who joined earlier keep the price they signed up at.
+ * Basis is at its opening price (350 → later 400).
+ */
+const MONTHLY: Record<string, { name: string; dkk: number; usd: number }> = {
+  accountable: { name: 'Basis', dkk: 350, usd: 50 },
+  perform: { name: 'Atlet', dkk: 1950, usd: 280 },
+  elite: { name: 'Personlig', dkk: 3500, usd: 500 },
+};
+const lookupKey = (tier: string) => (tier === 'private' ? 'ps_private_12m' : `ps_${tier}_m${MONTHLY[tier].dkk}`);
+
+/** 1:1 sessions of 90 minutes, paid once (DKK). Must match EXPERTS in src/lib/plans.ts. */
+const ADDONS: Record<string, { coach: string; sessions: number; dkk: number; name: string }> = {
+  patrick_1: { coach: 'patrick', sessions: 1, dkk: 1900, name: '1:1 med Patrick Simiglai (90 min)' },
+  patrick_2: { coach: 'patrick', sessions: 2, dkk: 3000, name: '2 × 1:1 med Patrick Simiglai (90 min)' },
+  umahro_1: { coach: 'umahro', sessions: 1, dkk: 2900, name: '1:1 med Umahro (90 min)' },
+  umahro_3: { coach: 'umahro', sessions: 3, dkk: 6900, name: '3 × 1:1 med Umahro (90 min)' },
+  line_1: { coach: 'line', sessions: 1, dkk: 1000, name: '1:1 med Line' },
+};
+
+/** The price for a lookup key; created on first use (a product + a DKK price with a USD option). */
+async function monthlyPrice(tier: string) {
+  const key = lookupKey(tier);
+  const found = (await stripe('prices', { 'lookup_keys[]': key, active: 'true' }, 'GET')).data?.[0];
+  if (found || tier === 'private') return found;
+  const m = MONTHLY[tier];
+  const product = await stripe('products', { name: `Patrick Simiglai · ${m.name}`, 'metadata[tier]': tier });
+  return await stripe('prices', {
+    product: product.id,
+    currency: 'dkk',
+    unit_amount: String(m.dkk * 100),
+    'recurring[interval]': 'month',
+    'currency_options[usd][unit_amount]': String(m.usd * 100),
+    lookup_key: key,
+    tax_behavior: 'inclusive',
+    'metadata[tier]': tier,
+  });
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -35,8 +72,8 @@ Deno.serve(async (req) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) return json({ error: 'Please log in again.' }, 401);
 
-    const { tier, currency, returnUrl, locale, waiver } = await req.json();
-    if (!TIERS.includes(tier)) return json({ error: 'Unknown plan.' }, 400);
+    const { tier, addon, currency, returnUrl, locale, waiver } = await req.json();
+    if (!addon && !TIERS.includes(tier)) return json({ error: 'Unknown plan.' }, 400);
     const cur = currency === 'usd' && tier !== 'private' ? 'usd' : 'dkk';
     const back = typeof returnUrl === 'string' && /^https?:\/\//.test(returnUrl) ? returnUrl : Deno.env.get('SITE_URL') ?? 'http://localhost:5173';
 
@@ -47,13 +84,43 @@ Deno.serve(async (req) => {
       .eq('id', user.id)
       .single();
 
+    // 1:1 sessions: a one-off payment on top of an active plan.
+    if (addon) {
+      const a = ADDONS[addon];
+      if (!a) return json({ error: 'Unknown session.' }, 400);
+      if (!['active', 'trialing', 'past_due'].includes(profile?.plan_status ?? '')) return json({ error: 'Choose a plan first. Then you can add sessions.' }, 403);
+      let cust = profile?.stripe_customer_id as string | null;
+      if (!cust) {
+        const c = await stripe('customers', { email: user.email ?? '', name: profile?.name ?? '', 'metadata[user_id]': user.id });
+        cust = c.id as string;
+        await admin.from('profiles').update({ stripe_customer_id: cust }).eq('id', user.id);
+      }
+      const session = await stripe('checkout/sessions', {
+        mode: 'payment',
+        customer: cust,
+        client_reference_id: user.id,
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'dkk',
+        'line_items[0][price_data][unit_amount]': String(a.dkk * 100),
+        'line_items[0][price_data][tax_behavior]': 'inclusive',
+        'line_items[0][price_data][product_data][name]': a.name,
+        'metadata[kind]': 'session',
+        'metadata[addon]': addon,
+        'metadata[user_id]': user.id,
+        'payment_intent_data[metadata][addon]': addon,
+        locale: locale === 'da' ? 'da' : 'auto',
+        success_url: `${back}?checkout=session`,
+        cancel_url: `${back}?checkout=cancel`,
+      });
+      return json({ url: session.url });
+    }
+
     // Perform and Elite are by application: only after a call and the coach's approval.
     if (tier !== 'accountable' && !(profile?.approved_tiers ?? []).includes(tier)) {
       return json({ error: 'Book a call first — you can join this plan once your coach has approved you.' }, 403);
     }
 
-    const prices = await stripe('prices', { 'lookup_keys[]': LOOKUP[tier], active: 'true' }, 'GET');
-    const price = prices.data?.[0];
+    const price = await monthlyPrice(tier);
     if (!price) return json({ error: 'This plan is not available right now.' }, 500);
 
     // Already subscribed → switch the existing subscription (prorated) instead of starting a second one.

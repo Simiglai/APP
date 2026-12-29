@@ -506,3 +506,18 @@ a.brandbar img { height: 26px; }
 .wl__hero--photo { background-size: cover; background-position: 50% 30%; }
 .wl__hero--photo::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 22, 44, 0.55) 0%, rgba(10, 22, 44, 0.92) 75%); }
 .wl__hero--photo > * { position: relative; z-index: 1; }
+
+.plan__launch { margin: 0; color: var(--ok); font-weight: 600; }
+.sessions .expert { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.expert__who { display: flex; flex-direction: column; }
+.expert__who strong { color: var(--heading); }
+.expert__who small { color: var(--muted); }
+.expert__offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.expert__buy { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; height: auto; }
+.expert__buy span { font-size: 0.8rem; font-weight: 500; }
+.expert__buy strong { font-size: 1.05rem; }
+.expert__buy small { font-size: 0.72rem; color: var(--muted); font-weight: 400; }
+
+.session-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
+.session-row:first-of-type { border-top: 0; }
+.session-row__btns { display: flex; gap: 6px; }

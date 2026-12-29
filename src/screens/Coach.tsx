@@ -314,7 +314,9 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
 
       <Thread clientId={client.id} coachId={userId} name={client.name} />
 
-      <Card title={t("Approve Perform / Elite / Private")} hint={t("After the call, approve the plan(s) this client may join. They get a message and can then pay in the app.")}>
+      <ClientSessions clientId={client.id} />
+
+      <Card title={t("Approve Athlete / Personal / Private")} hint={t("After the call, approve the plan(s) this client may join. They get a message and can then pay in the app.")}>
         {profile?.requested_tier && !profile.approved_tiers.includes(profile.requested_tier) && (
           <p className="call-note">{t('📞 Requested a call for {plan}.', { plan: planById(profile.requested_tier).name })}</p>
         )}
@@ -443,7 +445,7 @@ function EventsManager() {
 
   return (
     <>
-      <Card title={t("New event")} hint={t("Visible to all members in their Mind tab — included for Elite and Private, buy-in for Accountable and Perform.")}>
+      <Card title={t("New event")} hint={t("Visible to all members in their Mind tab — included for Private, buy-in for the other plans.")}>
         <TextField label={t("Title")} value={draft.title} onChange={(title) => setDraft({ ...draft, title })} placeholder={t("Training camp")} />
         <div className="row">
           <label className="field" style={{ flex: 1 }}>
@@ -479,5 +481,39 @@ function EventsManager() {
         ))}
       </Card>
     </>
+  );
+}
+
+type SessionPurchase = { id: string; coach: string; sessions: number; sessions_used: number; amount_dkk: number; created_at: string };
+const EXPERT_NAME: Record<string, string> = { patrick: 'Patrick', umahro: 'Umahro', line: 'Line' };
+
+/** 1:1 sessions the client has paid for; tick one off when it has been held. */
+function ClientSessions({ clientId }: { clientId: string }) {
+  const [rows, setRows] = useState<SessionPurchase[]>([]);
+  useEffect(() => {
+    supabase.from('session_purchases').select('id, coach, sessions, sessions_used, amount_dkk, created_at').eq('user_id', clientId).order('created_at', { ascending: false })
+      .then(({ data }) => setRows((data as SessionPurchase[]) ?? []));
+  }, [clientId]);
+  if (!rows.length) return null;
+  const use = async (r: SessionPurchase, n: number) => {
+    const { error } = await supabase.from('session_purchases').update({ sessions_used: n }).eq('id', r.id);
+    if (error) return alert(error.message);
+    setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, sessions_used: n } : x)));
+  };
+  return (
+    <Card title={t('1:1 sessions')} hint={t('Paid sessions. Tick one off when it has been held.')}>
+      {rows.map((r) => (
+        <div key={r.id} className="session-row">
+          <span>
+            <strong>{EXPERT_NAME[r.coach] ?? r.coach}</strong> · {t('{used} of {n} held', { used: r.sessions_used, n: r.sessions })}
+            <small className="muted"> · {r.amount_dkk.toLocaleString('da-DK')} kr. · {r.created_at.slice(0, 10)}</small>
+          </span>
+          <span className="session-row__btns">
+            {r.sessions_used > 0 && <button className="btn btn--link" onClick={() => use(r, r.sessions_used - 1)}>{t('Undo')}</button>}
+            {r.sessions_used < r.sessions && <button className="btn btn--ghost" onClick={() => use(r, r.sessions_used + 1)}>{t('Mark held')}</button>}
+          </span>
+        </div>
+      ))}
+    </Card>
   );
 }

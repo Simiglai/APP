@@ -1,3 +1,4 @@
+import { formatPrice } from '../config';
 /**
  * Privacy policy (privatlivspolitik) and terms of sale (handelsbetingelser).
  * Served at /privatliv and /handelsbetingelser (also reachable without logging in).
@@ -5,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { COACH_NAME, COMPANY, LEGAL_VERSION } from '../config';
-import { PLANS, priceLabel } from '../lib/plans';
+import { PLANS, priceLabel, EXPERTS } from '../lib/plans';
 import { getLang } from '../i18n';
 import { BrandLogo } from '../ui';
 
@@ -48,7 +49,8 @@ const Company = () => (
 );
 
 const prices = () =>
-  PLANS.map((p) => `${p.name}: ${priceLabel(p, 'DKK')}${p.price.USD !== null ? ` (${priceLabel(p, 'USD')})` : ''}`).join(' · ');
+  PLANS.map((p) => `${p.name}: ${priceLabel(p, 'DKK')}${p.price.USD !== null ? ` (${priceLabel(p, 'USD')})` : ''}`).join(' · ') +
+  '. 1:1: ' + EXPERTS.map((x) => `${x.name} ${x.offers.map((o) => `${o.sessions} for ${formatPrice(o.DKK, 'DKK')}`.replace(/^1 for /, '')).join(' / ')}`).join(' · ');
 
 function PrivacyDA() {
   return (
@@ -190,7 +192,8 @@ function TermsDA() {
       </Section>
       <Section title="2. Ydelsen">
         <p>Et månedligt abonnement på coaching-appen {COACH_NAME} med dagligt check-in, accountability med din coach og indhold efter det valgte medlemskab. Medlemskaberne og deres indhold er beskrevet i appen under Medlemskab.</p>
-        <p><b>Perform</b>, <b>Elite</b> og <b>Private</b> kræver en forudgående gratis samtale og godkendelse fra din coach.</p>
+        <p><b>Atlet</b>, <b>Personlig</b> og <b>Private</b> kræver en forudgående gratis samtale og godkendelse fra din coach.</p>
+        <p><b>1:1-sessioner</b> (90 minutter) med Patrick Simiglai, Umahro eller Line kan købes oven i et medlemskab, enkeltvis eller i pakker. De betales forud, og tidspunktet aftaler du med din coach i appen. Afbud er gratis senest 24 timer før; ved senere afbud eller udeblivelse regnes sessionen som afholdt. Ubrugte sessioner er gyldige i 12 måneder fra købet.</p>
         <p><b>Private</b> er et 12-måneders forløb, der betales forud. Det fornyes ikke automatisk, og I aftaler sammen, om I fortsætter. Det indbetalte beløb refunderes ikke ved ophør før tid, medmindre andet følger af ufravigelig lovgivning. Private-dage, middage og deltagelse i løb aftales løbende med din coach; egne rejse- og startgebyrer betales af dig, medmindre andet aftales.</p>
       </Section>
       <Section title="3. Priser og betaling">
@@ -201,6 +204,7 @@ function TermsDA() {
       </Section>
       <Section title="5. Fortrydelsesret">
         <p>Som forbruger har du normalt 14 dages fortrydelsesret ved køb online. Ved køb accepterer du, at adgangen til appen og coachingen starter med det samme, og at fortrydelsesretten derfor bortfalder, når leveringen er påbegyndt (forbrugeraftalelovens § 18, stk. 2, nr. 13).</p>
+        <p>For 1:1-sessioner har du 14 dages fortrydelsesret for de sessioner, der ikke er afholdt. Holdes en session inden for de 14 dage efter dit ønske, bortfalder fortrydelsesretten for den session.</p>
       </Section>
       <Section title="6. Sundhed og ansvar">
         <p>Træning og øvelser i appen sker på eget ansvar. Indholdet er coaching og ikke medicinsk, psykologisk eller ernæringsfaglig behandling. Rådfør dig med en læge, hvis du har skader, sygdom, er gravid eller er i tvivl om din helbredstilstand. Sælger er ikke ansvarlig for skader, der opstår ved brug af appen, ud over hvad der følger af ufravigelig lovgivning.</p>
@@ -228,7 +232,8 @@ function TermsEN() {
       </Section>
       <Section title="2. The service">
         <p>A monthly subscription to the {COACH_NAME} coaching app with daily check-ins, accountability with your coach and content according to your plan. Plans and their contents are described in the app under Membership.</p>
-        <p><b>Perform</b>, <b>Elite</b> and <b>Private</b> require a free call and your coach’s approval first.</p>
+        <p><b>Athlete</b>, <b>Personal</b> and <b>Private</b> require a free call and your coach’s approval first.</p>
+        <p><b>1:1 sessions</b> (90 minutes) with Patrick Simiglai, Umahro or Line can be bought on top of a plan, one at a time or as a pack. They are paid upfront, and you agree the time with your coach in the app. Cancelling is free up to 24 hours before; later cancellations or no-shows count as a held session. Unused sessions are valid for 12 months from purchase.</p>
         <p><b>Private</b> is a 12-month programme paid upfront. It does not renew automatically — you agree together whether to continue. The amount paid is not refunded if you stop early, unless mandatory law says otherwise. Private days, dinners and races are agreed with your coach along the way; your own travel and race entry fees are paid by you unless agreed otherwise.</p>
       </Section>
       <Section title="3. Prices and payment">
@@ -239,6 +244,7 @@ function TermsEN() {
       </Section>
       <Section title="5. Right of withdrawal">
         <p>Consumers normally have a 14-day right of withdrawal for online purchases. When buying, you agree that access to the app and coaching starts immediately, and that the right of withdrawal therefore lapses once delivery has begun (Danish Consumer Contracts Act § 18(2)(13)).</p>
+        <p>For 1:1 sessions you have a 14-day right of withdrawal for sessions not yet held. If a session is held within those 14 days at your request, the right lapses for that session.</p>
       </Section>
       <Section title="6. Health and liability">
         <p>Training and exercises in the app are at your own risk. The content is coaching, not medical, psychological or nutritional treatment. Consult a doctor if you have injuries, illness, are pregnant or are unsure about your health. The seller is not liable for injuries arising from use of the app beyond what follows from mandatory law.</p>

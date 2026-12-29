@@ -1,7 +1,8 @@
 import { getLang, t } from '../i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../lib/store';
-import { PLANS, type Tier } from '../lib/plans';
+import { EXPERTS, PLANS, type AddonId, type Tier } from '../lib/plans';
+import { formatPrice } from '../config';
 import { BOOKING_URL, COACH_NAME, type Currency } from '../config';
 import { callFunction, supabase } from '../lib/supabase';
 import { ComparisonTable, LegalLinks, PlanPrice } from '../ui';
@@ -46,6 +47,8 @@ export default function Membership({ onBack, gate }: { onBack?: () => void; gate
     }
   };
 
+  const buy = (addon: AddonId) => go('create-checkout', { addon }, addon);
+
   // new subscription, or a switch of the existing one (handled by the same function)
   const [waiver, setWaiver] = useState(false);
   const choose = (tier: Tier) => {
@@ -72,6 +75,11 @@ export default function Membership({ onBack, gate }: { onBack?: () => void; gate
         </div>
       </header>
 
+      {returned === 'session' && (
+        <Card>
+          <p>{t('Thank you! Your session is paid. Write in the chat when it suits you, and we’ll find a time.')}</p>
+        </Card>
+      )}
       {(returned === 'success' || returned === 'changed') && (
         <Card>
           <p>{returned === 'success' ? t('Payment received — your plan is being activated.') : t('Your plan is being changed.')}</p>
@@ -128,6 +136,31 @@ export default function Membership({ onBack, gate }: { onBack?: () => void; gate
           </section>
         );
       })}
+
+      <section className="card sessions" id="sessions">
+        <header className="card__head">
+          <h2>{t('Add-on: 1:1 sessions')}</h2>
+          <p className="card__hint">{t('90 minutes one-to-one with Team Simiglai. Pay once, then book a time together in the chat.')}</p>
+        </header>
+        {EXPERTS.map((x) => (
+          <div key={x.id} className="expert">
+            <div className="expert__who">
+              <strong>{x.name}</strong>
+              <small>{t(x.role)}</small>
+            </div>
+            <div className="expert__offers">
+              {x.offers.map((o) => (
+                <button key={o.id} className="btn btn--ghost expert__buy" disabled={!!busy || !activeTier} onClick={() => buy(o.id)}>
+                  <span>{o.sessions === 1 ? t('1 session') : t('{n} sessions', { n: o.sessions })}</span>
+                  <strong>{busy === o.id ? t('Opening…') : formatPrice(o.DKK, 'DKK')}</strong>
+                  {o.sessions > 1 && <small>{t('{price} per session', { price: formatPrice(Math.round(o.DKK / o.sessions), 'DKK') })}</small>}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {!activeTier && <p className="muted small">{t('Choose a plan first. Then you can add sessions.')}</p>}
+      </section>
 
       {activeTier && state.profile.role === 'client' && (
         <button className="btn btn--ghost" disabled={!!busy} onClick={() => go('customer-portal', {}, 'portal')}>
