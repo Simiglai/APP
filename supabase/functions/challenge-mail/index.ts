@@ -58,7 +58,9 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return new Response(JSON.stringify({ error: 'RESEND_API_KEY missing' }), { status: 500 });
   // ?test=<email>&day=<n>: preview one day's mail to one address. Only with the service role key, never from the public.
-  const isAdmin = req.headers.get('Authorization') === `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`;
+  const secretKeys = (() => { try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')) as string[]; } catch { return []; } })();
+  const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+  const isAdmin = !!bearer && [Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), ...secretKeys].includes(bearer);
   const only = isAdmin ? url.searchParams.get('test') : null;
 
   const { data: due, error } = only ? { data: [{ id: '00000000-0000-0000-0000-000000000000', name: 'Patrick', language: 'da', day: Number(url.searchParams.get('day') ?? 1), email: only }], error: null }
