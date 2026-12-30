@@ -13,3 +13,15 @@ do $$ begin
 end $$;
 set role authenticated;
 do $$ begin perform public.challenge_mail_due(); raise exception 'FAIL clients can list'; exception when insufficient_privilege then null; end $$;
+
+-- challengers are in the Team feed while the challenge runs, not long after
+reset role;
+update public.profiles set challenge_start = (now() at time zone 'Europe/Copenhagen')::date - 4, plan_status = 'none' where id = '00000000-0000-0000-0000-0000000000a9';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a9', false);
+do $$ begin if not public.is_member() then raise exception 'FAIL challenger not in team'; end if; end $$;
+reset role;
+update public.profiles set challenge_start = (now() at time zone 'Europe/Copenhagen')::date - 60 where id = '00000000-0000-0000-0000-0000000000a9';
+set role authenticated;
+do $$ begin if public.is_member() then raise exception 'FAIL old challenger still in team'; end if; raise notice 'challenge team tests passed'; end $$;
+reset role;

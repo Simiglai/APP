@@ -18,7 +18,9 @@ async function sign(id: string) {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const page = (msg: string) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;padding:40px;text-align:center"><p>${msg}</p><p><a href="${APP}">Patrick Simiglai</a></p>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
-function mail(lang: 'da' | 'en', name: string, n: number, unsub: string) {
+const OFFER_DAYS = [21, 25, 28, 30];
+
+function mail(lang: 'da' | 'en', name: string, n: number, unsub: string, member = false, done = 0) {
   const day = CHALLENGE[lang][n - 1];
   const da = lang === 'da';
   const left = CHALLENGE_LENGTH - n;
@@ -40,11 +42,25 @@ function mail(lang: 'da' | 'en', name: string, n: number, unsub: string) {
   <p style="color:#4b5563;line-height:1.5;margin:0 0 16px">${esc(day.why)}</p>
   <div style="background:#f3f4f6;border-radius:12px;padding:12px 14px;font-size:14px"><b>${da ? 'Og som hver dag:' : 'And as every day:'}</b><br>${DAILY_THREE[lang].map((x) => `• ${esc(x)}`).join('<br>')}</div>
   <p style="text-align:center;margin:22px 0 4px"><a href="${APP}" style="background:#13264a;color:#fff;text-decoration:none;font-weight:700;letter-spacing:.08em;padding:14px 26px;border-radius:12px;display:inline-block">${da ? 'MARKÉR DAGEN SOM KLARET' : 'TICK OFF THE DAY'}</a></p>
+  ${!member && OFFER_DAYS.includes(n) ? offer(lang, n, done) : ''}
  </div>
  <p style="font-size:12px;color:#6b7280;text-align:center;line-height:1.5">${da ? 'Du får denne mail, fordi du er med i Unbreakable 30.' : 'You get this email because you joined Unbreakable 30.'}<br><a href="${unsub}" style="color:#6b7280">${da ? 'Stop de daglige mails' : 'Stop the daily emails'}</a></p>
 </div></body></html>`;
   const text = `${hi},\n\n${subject}\n\n${day.task}\n\n${day.why}\n\n${APP}\n\n${da ? 'Stop de daglige mails' : 'Stop the daily emails'}: ${unsub}`;
   return { subject, html, text };
+}
+
+function offer(lang: 'da' | 'en', n: number, done: number) {
+  const da = lang === 'da';
+  const head = n === 30 ? (da ? 'Det her er ikke slutningen' : 'This is not the end')
+    : da ? `${done} dage klaret. Stop ikke på dag 30.` : `${done} days done. Don’t stop on day 30.`;
+  const body = da
+    ? 'Fortsæt i Basis: din daglige check-in, træningen, dine mål og Team Simiglai, med mig i lommen. Deltagere i januar-holdet får åbningsprisen på 350 kr./md., og du kan stoppe, når du vil.'
+    : 'Continue in Basic: your daily check-in, training, your goals and Team Simiglai, with me in your pocket. The January team gets the opening price of 350 kr./month, and you can stop any time.';
+  return `<div style="border:2px solid #1f8a4c;border-radius:14px;padding:16px;margin-top:20px">
+   <b style="color:#13264a;font-size:17px">${head}</b>
+   <p style="margin:8px 0 12px;line-height:1.5">${body}</p>
+   <a href="${APP}" style="color:#1f8a4c;font-weight:700">${da ? 'Fortsæt i Basis →' : 'Continue in Basic →'}</a></div>`;
 }
 
 Deno.serve(async (req) => {
@@ -68,14 +84,14 @@ Deno.serve(async (req) => {
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
 
   let sent = 0, failed = 0;
-  for (const p of due as { id: string; name: string; language: string; day: number; email: string }[]) {
+  for (const p of due as { id: string; name: string; language: string; day: number; email: string; member?: boolean; days_done?: number }[]) {
     if (!only) {
       // claim first, so two runs can never send the same mail twice
       const { error: dup } = await admin.from('challenge_mail_log').insert({ user_id: p.id, day: p.day });
       if (dup) continue;
     }
     const lang = p.language === 'da' ? 'da' : 'en';
-    const m = mail(lang, (p.name ?? '').split(' ')[0], p.day, `${FN}?u=${p.id}&s=${await sign(p.id)}`);
+    const m = mail(lang, (p.name ?? '').split(' ')[0], p.day, `${FN}?u=${p.id}&s=${await sign(p.id)}`, p.member ?? false, p.days_done ?? p.day);
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },

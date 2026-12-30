@@ -1,3 +1,4 @@
+import { todayKey } from '../lib/dates';
 import { useCallback, useEffect, useState } from 'react';
 import { t, useLang } from '../i18n';
 import { useStore } from '../lib/store';
@@ -117,6 +118,7 @@ function Running({ start, done, reload, onBack, onContinue, member }: { start: s
   const [sel, setSel] = useState(open);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [shared, setShared] = useState<number[]>([]);
   const left = useTimeLeftToday();
   const doneSet = new Set((done ?? []).map((d) => d.day));
   const doneCount = doneSet.size;
@@ -139,6 +141,19 @@ function Running({ start, done, reload, onBack, onContinue, member }: { start: s
     setBusy(false);
     if (error) return alert(error.message);
     reload();
+  };
+
+  // post the day to the Team feed: an explicit tap, so this one post is shared whatever the default setting is
+  const toTeam = async () => {
+    setBusy(true);
+    const { data: u } = await supabase.auth.getUser();
+    const { data: post, error } = await supabase.from('activities').insert({
+      user_id: u.user!.id, kind: 'post', sport: 'other', title: `Unbreakable 30 · ${t('Day {n}', { n: sel })}: ${day.title}`.slice(0, 120), note: note.trim().slice(0, 1000), day: todayKey(),
+    }).select('id').single();
+    if (!error && post) await supabase.from('activities').update({ shared: true }).eq('id', post.id);
+    setBusy(false);
+    if (error) return alert(error.message);
+    setShared((s) => [...s, sel]);
   };
 
   const share = async () => {
@@ -218,6 +233,9 @@ function Running({ start, done, reload, onBack, onContinue, member }: { start: s
           <button className={`btn btn--big${isDone ? ' btn--ghost' : ''}`} disabled={busy} onClick={tick}>
             {busy ? '…' : !isDone ? t('Done ✓') : note !== ((done ?? []).find((d) => d.day === sel)?.note ?? '') ? t('Save') : t('Done ✓ · tap to undo')}
           </button>
+          {isDone && (shared.includes(sel)
+            ? <p className="done-banner">{t('✓ Shared in Team. Go and cheer on the others.')}</p>
+            : <button className="btn btn--ghost" disabled={busy} onClick={toTeam}>{t('Share the day in Team 💬')}</button>)}
           {sel === 7 && isDone && <p className="done-banner">🏅 {t('First week done. Most people stop here. You didn’t.')}</p>}
         </section>
       )}

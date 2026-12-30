@@ -128,6 +128,7 @@ export default function Coach() {
         ) : (
           <>
             <CustomerLink />
+            <ChallengeStats rows={sorted} isMember={isMember} />
             {[
               { title: t('Existing customers: activate'), hint: t('Came via your customer link. Open them and choose their plan under “Plan”: they get access right away, without paying in the app.'), rows: waiting },
               { title: t('Members'), hint: t('Paying members ({n})', { n: members.length }), rows: members },
@@ -523,5 +524,29 @@ function ClientSessions({ clientId }: { clientId: string }) {
         </div>
       ))}
     </Card>
+  );
+}
+
+/** Unbreakable 30 funnel: signed up → started → past week 1 → 21+ days → paying. */
+function ChallengeStats({ rows, isMember }: { rows: ClientRow[]; isMember: (c: ClientRow) => boolean }) {
+  const all = rows.filter((c) => c.challenge_start);
+  if (!all.length) return null;
+  const pct = (n: number) => `${Math.round((n / all.length) * 100)} %`;
+  const steps = [
+    { label: t('Signed up'), n: all.length },
+    { label: t('Started (1+ day)'), n: all.filter((c) => c.challenge_done >= 1).length },
+    { label: t('7+ days done'), n: all.filter((c) => c.challenge_done >= 7).length },
+    { label: t('21+ days done'), n: all.filter((c) => c.challenge_done >= 21).length },
+    { label: t('Paying'), n: all.filter(isMember).length },
+  ];
+  return (
+    <section className="card">
+      <header className="card__head"><h2>Unbreakable 30</h2><p className="card__hint">{t('Email opt-in: {n}', { n: all.filter((c) => c.marketing_consent_at).length })}</p></header>
+      <div className="challenge-stats">
+        {steps.map((s) => (
+          <div key={s.label}><strong>{s.n}</strong><span>{s.label}</span><small>{pct(s.n)}</small></div>
+        ))}
+      </div>
+    </section>
   );
 }

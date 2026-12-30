@@ -54,22 +54,35 @@ function Shell() {
   });
 
   if (state.profile.role === 'coach') return <Coach />;
-  // free Unbreakable 30 participants: the challenge, and the plans when they want to continue
+  // free Unbreakable 30 participants: the challenge, the Team feed and "What happens if…". The rest is what they buy.
   if (!activeTier && (state.profile.challengeStart || cameForChallenge()) && !isExistingCustomer()) {
+    if (plans) return <main className="app"><Membership gate onBack={() => setPlans(false)} /></main>;
+    const tab = screen === 'team' || screen === 'future' ? screen : 'challenge';
+    const goFree = (s: Screen) => { setScreen(s); window.scrollTo({ top: 0 }); };
     return (
-      <main className="app">
-        {plans ? (
-          <Membership gate onBack={() => setPlans(false)} />
-        ) : (
-          <>
-            <Challenge member={false} onContinue={CAN_BUY ? () => setPlans(true) : undefined} />
-            <div className="stack center" style={{ marginTop: 16 }}>
-              {CAN_BUY && <button className="btn btn--link" onClick={() => setPlans(true)}>{tr('See the plans')}</button>}
-              <button className="btn btn--link" onClick={() => supabase.auth.signOut()}>{tr('Log out')}</button>
-            </div>
-          </>
-        )}
-      </main>
+      <>
+        <main className="app">
+          {tab === 'challenge' && (
+            <>
+              <Challenge member={false} onContinue={CAN_BUY ? () => setPlans(true) : undefined} />
+              <div className="stack center" style={{ marginTop: 16 }}>
+                {CAN_BUY && <button className="btn btn--link" onClick={() => setPlans(true)}>{tr('See the plans')}</button>}
+                <button className="btn btn--link" onClick={() => supabase.auth.signOut()}>{tr('Log out')}</button>
+              </div>
+            </>
+          )}
+          {tab === 'team' && <Team />}
+          {tab === 'future' && <Future />}
+        </main>
+        <nav className="tabbar">
+          {([['challenge', 'Unbreakable', IconToday], ['team', 'Team', IconTeam], ['future', 'What happens if…', IconHealth]] as const).map(([id, label, Icon]) => (
+            <button key={id} className={tab === id ? 'is-on' : ''} onClick={() => goFree(id as Screen)}>
+              <Icon />
+              {id === 'challenge' ? label : tr(label)}
+            </button>
+          ))}
+        </nav>
+      </>
     );
   }
   if (!state.profile.onboarded) return <main className="app"><Onboarding /></main>;

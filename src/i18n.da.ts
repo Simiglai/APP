@@ -1022,4 +1022,12 @@ export const DA: Record<string, string> = {
   'Starts in {n} days. You’re in.': 'Starter om {n} dage. Du er med.',
   'Starts {date}': 'Starter {date}',
   '30 days. No excuses. One task a day with {coach}: body, mind and courage. Everyone starts together on 1 January.': '30 dage. Ingen undskyldninger. Én opgave om dagen med {coach}: krop, mind og mod. Alle starter sammen 1. januar.',
+  '✓ Shared in Team. Go and cheer on the others.': '✓ Delt i Team. Gå ind og hep på de andre.',
+  'Share the day in Team 💬': 'Del dagen i Team 💬',
+  'Signed up': 'Tilmeldt',
+  'Started (1+ day)': 'Startet (1+ dag)',
+  '7+ days done': '7+ dage klaret',
+  '21+ days done': '21+ dage klaret',
+  'Paying': 'Betalende',
+  'Email opt-in: {n}': 'Ja til email: {n}',
 };
