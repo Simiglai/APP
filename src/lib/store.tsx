@@ -1,3 +1,4 @@
+import { inChallengeWindow } from './challenge';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppState, DayEntry, Goal, PartnerMessage, Profile, TrainingWeek, WeekReview, WorksheetEntry } from './types';
 import { addDays, todayKey } from './dates';
@@ -162,6 +163,8 @@ type Store = {
   syncStatus: SyncStatus;
   /** The plan the client has actually paid for (null = no active subscription). The coach has everything. */
   activeTier: Tier | null;
+  /** Unbreakable 30 participant without a paid plan: Basis while the challenge runs (no coach chat, no AI). */
+  trial: boolean;
   getDay: (date: string) => DayEntry;
   updateDay: (date: string, patch: Partial<DayEntry>) => void;
   updateProfile: (patch: Partial<Profile>) => void;
@@ -432,7 +435,9 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
 
   const streak = useMemo(() => computeStreak(state.days), [state.days]);
   const { role, plan, planStatus } = state.profile;
-  const activeTier: Tier | null = role === 'coach' ? 'elite' : planStatus === 'active' || planStatus === 'trialing' ? plan : null;
+  const paidTier: Tier | null = role === 'coach' ? 'elite' : planStatus === 'active' || planStatus === 'trialing' ? plan : null;
+  const trial = !paidTier && inChallengeWindow(state.profile.challengeStart);
+  const activeTier: Tier | null = paidTier ?? (trial ? 'accountable' : null);
 
   const value = useMemo(
     () => ({
@@ -441,6 +446,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
       email,
       syncStatus,
       activeTier,
+      trial,
       getDay,
       updateDay,
       updateProfile,
@@ -456,7 +462,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
       refresh,
       streak,
     }),
-    [state, userId, email, syncStatus, activeTier, getDay, updateDay, updateProfile, saveGoal, deleteGoal, updateGoal, setTraining, sendMessage, saveWorksheet, toggleRsvp, getWeek, updateWeek, refresh, streak],
+    [state, userId, email, syncStatus, activeTier, trial, getDay, updateDay, updateProfile, saveGoal, deleteGoal, updateGoal, setTraining, sendMessage, saveWorksheet, toggleRsvp, getWeek, updateWeek, refresh, streak],
   );
 
   if (!loaded) return <div className="splash"><div className="spinner" aria-label="Loading" /></div>;

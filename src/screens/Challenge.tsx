@@ -11,6 +11,84 @@ import { COACH_NAME } from '../config';
 import { PhotoHead } from '../ui';
 
 type Done = { day: number; note: string };
+export type Intake = { sleep: number | null; body: number | null; mind: number | null; courage: number | null; goal: string; why: string; blockers: string; future_self: string; word: string };
+type Seat = { seat: number; total: number } | null;
+
+const AREAS = ['sleep', 'body', 'mind', 'courage'] as const;
+const areaLabel = (a: (typeof AREAS)[number]) => ({ sleep: t('Sleep'), body: t('Body'), mind: t('Mind'), courage: t('Courage') })[a];
+
+/** Day 0: where you start. Saved, and shown again on day 30 next to where you end. */
+function DayZero({ intake, onSaved }: { intake: Intake | null; onSaved: (i: Intake) => void }) {
+  const { userId } = useStore();
+  const [f, setF] = useState<Intake>(intake ?? { sleep: null, body: null, mind: null, courage: null, goal: '', why: '', blockers: '', future_self: '', word: '' });
+  const [open, setOpen] = useState(!intake);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k: keyof Intake, v: string | number) => setF((x) => ({ ...x, [k]: v }));
+  const ready = AREAS.every((a) => f[a]) && f.goal.trim() && f.future_self.trim();
+
+  const save = async () => {
+    setBusy(true); setError('');
+    const row = { user_id: userId, ...f, goal: f.goal.trim(), why: f.why.trim(), blockers: f.blockers.trim(), future_self: f.future_self.trim(), word: f.word.trim().slice(0, 40), updated_at: new Date().toISOString() };
+    const { error } = await supabase.from('challenge_intake').upsert(row);
+    setBusy(false);
+    if (error) return setError(error.message);
+    onSaved(f); setOpen(false);
+  };
+
+  if (!open && intake) {
+    return (
+      <section className="card challenge__zero is-done">
+        <p className="future__when">{t('Day 0 · Where you start')}</p>
+        {intake.word && <h2>“{intake.word}”</h2>}
+        <p className="challenge__task">{intake.future_self}</p>
+        <div className="challenge__scores">{AREAS.map((a) => <div key={a}><strong>{intake[a]}</strong><span>{areaLabel(a)}</span></div>)}</div>
+        <p className="muted small">{t('On day 30 you’ll see this again next to where you are then.')}</p>
+        <button className="btn btn--link" onClick={() => setOpen(true)}>{t('Edit')}</button>
+      </section>
+    );
+  }
+  return (
+    <section className="card challenge__zero">
+      <p className="future__when">{t('Day 0 · Where you start')}</p>
+      <h2>{t('Who are you today, and who do you want to be?')}</h2>
+      <p className="muted">{t('5 minutes, just for you. Be honest: on day 30 you’ll see how far you have come.')}</p>
+      <div className="field">
+        <span className="field__label">{t('Where are you today? 1 = not good, 10 = really good')}</span>
+        {AREAS.map((a) => (
+          <div key={a} className="challenge__scale">
+            <span>{areaLabel(a)}</span>
+            <div>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <button key={n} type="button" className={f[a] === n ? 'is-on' : ''} onClick={() => set(a, n)}>{n}</button>
+            ))}</div>
+          </div>
+        ))}
+      </div>
+      {([
+        ['goal', t('What do you want to achieve in these 30 days?'), 2],
+        ['why', t('Why does it matter to you right now?'), 2],
+        ['blockers', t('What has stopped you before?'), 2],
+        ['future_self', t('Who do you want to be on day 30? Write it as if you already are.'), 3],
+      ] as const).map(([k, label, rows]) => (
+        <label key={k} className="field">
+          <span className="field__label">{label}</span>
+          <textarea className="input" rows={rows} maxLength={1000} value={f[k]} onChange={(e) => set(k, e.target.value)} />
+        </label>
+      ))}
+      <label className="field">
+        <span className="field__label">{t('One word for your 2027')}</span>
+        <input className="input" maxLength={40} value={f.word} onChange={(e) => set('word', e.target.value)} placeholder={t('e.g. Courage')} />
+      </label>
+      {error && <p className="error">{error}</p>}
+      <button className="btn btn--big" disabled={busy || !ready} onClick={save}>{busy ? '…' : t('Save my starting point')}</button>
+    </section>
+  );
+}
+
+function SeatLine({ seat }: { seat: Seat }) {
+  if (!seat?.seat) return null;
+  return <p className="challenge__seat">{t('The January team · You are no. {n}', { n: seat.seat })}</p>;
+}
 
 /** Seconds until a moment (default: local midnight tonight). Ticks every second. */
 function useSecondsLeft(until?: () => Date) {
@@ -27,7 +105,7 @@ const hms = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 360
 function useTimeLeftToday() { return hms(useSecondsLeft()); }
 
 /** Before the round starts: a countdown to day 1 and what to prepare. */
-function BeforeStart({ start, onBack }: { start: string; onBack?: () => void }) {
+function BeforeStart({ start, onBack, intake, onIntake, seat }: { start: string; onBack?: () => void; intake: Intake | null; onIntake: (i: Intake) => void; seat: Seat }) {
   const { lang } = useLang();
   const left = useSecondsLeft(() => { const [y, m, d] = start.split('-').map(Number); return new Date(y, m - 1, d); });
   const days = Math.floor(left / 86400);
@@ -49,7 +127,9 @@ function BeforeStart({ start, onBack }: { start: string; onBack?: () => void }) 
           ))}
         </div>
         <p className="challenge__clock">{t('Everyone starts together. Day 1 opens at midnight.')}</p>
+        <SeatLine seat={seat} />
       </section>
+      <DayZero intake={intake} onSaved={onIntake} />
       <section className="card">
         <header className="card__head"><h2>{t('Get ready')}</h2></header>
         <ul className="plan__list">
@@ -75,11 +155,18 @@ export default function Challenge({ onBack, onContinue, member }: { onBack?: () 
   const [done, setDone] = useState<Done[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [intake, setIntake] = useState<Intake | null | undefined>(undefined);
+  const [seat, setSeat] = useState<Seat>(null);
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('challenge_progress').select('day, note').eq('user_id', userId);
     setDone((data as Done[]) ?? []);
   }, [userId]);
+  useEffect(() => {
+    supabase.from('challenge_intake').select('sleep, body, mind, courage, goal, why, blockers, future_self, word').eq('user_id', userId).maybeSingle()
+      .then(({ data }) => setIntake((data as Intake) ?? null));
+    supabase.rpc('challenge_seat').then(({ data }) => setSeat(((data as Seat[] | null) ?? [])[0] ?? null));
+  }, [userId, start]);
   useEffect(() => { load(); }, [load]);
 
   const begin = async () => {
@@ -106,11 +193,12 @@ export default function Challenge({ onBack, onContinue, member }: { onBack?: () 
     );
   }
 
-  if (challengeDay(start) < 1) return <BeforeStart start={start} onBack={onBack} />;
-  return <Running start={start} done={done} reload={load} onBack={onBack} onContinue={onContinue} member={member} />;
+  if (intake === undefined) return <div className="spinner" />;
+  if (challengeDay(start) < 1) return <BeforeStart start={start} onBack={onBack} intake={intake} onIntake={setIntake} seat={seat} />;
+  return <Running start={start} done={done} reload={load} onBack={onBack} onContinue={onContinue} member={member} intake={intake} onIntake={setIntake} seat={seat} />;
 }
 
-function Running({ start, done, reload, onBack, onContinue, member }: { start: string; done: Done[] | null; reload: () => void; onBack?: () => void; onContinue?: () => void; member: boolean }) {
+function Running({ start, done, reload, onBack, onContinue, member, intake, onIntake, seat }: { start: string; done: Done[] | null; reload: () => void; onBack?: () => void; onContinue?: () => void; member: boolean; intake: Intake | null; onIntake: (i: Intake) => void; seat: Seat }) {
   const { lang } = useLang();
   const { state } = useStore();
   const today = challengeDay(start);
@@ -194,7 +282,10 @@ function Running({ start, done, reload, onBack, onContinue, member }: { start: s
           <div><strong>{doneCount}</strong><span>{t('days done')}</span></div>
           <div><strong>{streak}</strong><span>{t('day streak 🔥')}</span></div>
         </div>
+        <SeatLine seat={seat} />
       </section>
+
+      {!intake && <DayZero intake={null} onSaved={onIntake} />}
 
       {finished && (
         <section className="card challenge__diploma">
@@ -217,6 +308,7 @@ function Running({ start, done, reload, onBack, onContinue, member }: { start: s
         <section className={`card challenge__day${isDone ? ' is-done' : ''}`}>
           <p className="future__when">{day.week} · {t('Day {n}', { n: sel })}</p>
           <h2>{day.title}</h2>
+          <p className="challenge__morning">☀️ {day.morning}</p>
           <p className="challenge__task">{day.task}</p>
           <p className="muted">{day.why}</p>
           {day.video && (
@@ -227,8 +319,8 @@ function Running({ start, done, reload, onBack, onContinue, member }: { start: s
             <ul>{DAILY_THREE[lang].map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
           <label className="field">
-            <span className="field__label">{day.question}</span>
-            <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional: write a few words')} />
+            <span className="field__label">🌙 {t('Tonight')}: {day.evening}</span>
+            <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={`${day.question} ${t('(optional)')}`} />
           </label>
           <button className={`btn btn--big${isDone ? ' btn--ghost' : ''}`} disabled={busy} onClick={tick}>
             {busy ? '…' : !isDone ? t('Done ✓') : note !== ((done ?? []).find((d) => d.day === sel)?.note ?? '') ? t('Save') : t('Done ✓ · tap to undo')}

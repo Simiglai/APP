@@ -2,6 +2,8 @@
 import type { Lang } from '../i18n';
 
 export type ChallengeDay = { title: string; task: string; why: string; question: string; video?: string };
+/** Two questions a day: one in the morning that lifts you, one in the evening that makes you see what you did. */
+export type DayQuestions = { morning: string; evening: string };
 type Week = { name: string; days: ChallengeDay[] };
 
 export const CHALLENGE_LENGTH = 30;
@@ -120,5 +122,74 @@ const EN: Week[] = [
   },
 ];
 
-const flat = (weeks: Week[]) => weeks.flatMap((w) => w.days.map((day) => ({ ...day, week: w.name })));
-export const CHALLENGE: Record<Lang, (ChallengeDay & { week: string })[]> = { da: flat(DA), en: flat(EN) };
+
+const q = (morning: string, evening: string): DayQuestions => ({ morning, evening });
+const QUESTIONS: Record<Lang, DayQuestions[]> = {
+  da: [
+    q('Hvem vil du være om 30 dage, og hvad gør den person i dag?', 'Hvad mærkede du, da du skrev dit hvorfor ned?'),
+    q('Hvilken lille sejr starter du dagen med?', 'Hvilket løfte til dig selv holdt du i dag?'),
+    q('Hvad vil du fylde dine første tanker med i dag?', 'Hvad gav den første time dig, som telefonen plejer at tage?'),
+    q('Hvad vil du bevise for dig selv i dag?', 'Hvornår i dag valgte du at blive ved, selvom du kunne stoppe?'),
+    q('Hvad vil du give slip på i aften for at give dig selv mere i morgen?', 'Hvad er du stolt af, at du prioriterede i dag?'),
+    q('Hvad har du udskudt, som du er klar til at gøre færdigt?', 'Hvordan føles det at have mere plads, både udenfor og indeni?'),
+    q('Hvad har denne uge vist dig, at du kan?', 'Hvad vil du sige til dig selv fra dag 1 nu?'),
+    q('Hvordan vil du passe på din krop i dag?', 'Hvordan har din krop takket dig i dag?'),
+    q('Hvad vil du lytte efter, når der er stille?', 'Hvilken tanke kom, som du ikke havde hørt før?'),
+    q('Hvem bestemmer over dine valg i dag: dig eller dine vaner?', 'Hvornår sagde du nej i dag, og hvad sagde du ja til i stedet?'),
+    q('Hvad gør du, når det bliver kedeligt?', 'Hvad lærte du om din vedholdenhed i dag?'),
+    q('Hvad vil du give dig selv i dag, som du fortjener?', 'Hvordan føltes det at lave noget godt til dig selv fra bunden?'),
+    q('Hvem kan du løfte i dag ved at tage dem med?', 'Hvad gav det dig at gøre det sammen med en anden?'),
+    q('Hvad vil du se ændre sig på dag 30?', 'Hvad viser dine tal, som du er stolt af?'),
+    q('Hvor er du stærkere, end du tror?', 'Hvad sagde du til dig selv i de 60 sekunder?'),
+    q('Hvad bliver dagen, når det sværeste er gjort først?', 'Hvordan føltes resten af dagen, da det sværeste var gjort?'),
+    q('Hvad er vigtigst for dig lige nu?', 'Hvad fik du plads til, fordi du sagde nej?'),
+    q('Hvad har du brug for at høre fra dig selv i dag?', 'Hvad dukkede op i stilheden?'),
+    q('Hvad har du allerede, som du glemmer at se?', 'Hvem eller hvad gjorde din dag bedre, end du havde regnet med?'),
+    q('Hvad ville du gøre i dag, hvis du ikke var bange?', 'Hvad viste frygten dig, da du gjorde det alligevel?'),
+    q('Hvem er du ved at blive?', 'Hvilket bevis har du fra de sidste 21 dage på, at du er den person?'),
+    q('Hvad er det største, du tør drømme om?', 'Hvordan føltes det at skrive dit store mål ned?'),
+    q('Hvad er det første skridt, du kan tage, uanset hvordan du har det?', 'Hvad gør dit mål mere muligt i dag end i går?'),
+    q('Hvem i dit liv fortjener at høre om dit mål?', 'Hvad skete der, da du sagde det højt?'),
+    q('Hvor langt tror du, du kan komme, hvis du ikke stopper?', 'Hvad lærte du om dig selv, da det blev langt?'),
+    q('Hvad vælger du at se i stedet for det, der er galt?', 'Hvordan ændrede din dag sig uden klager?'),
+    q('Hvem kan du gøre en forskel for i dag?', 'Hvordan føltes det at give uden at få noget igen?'),
+    q('Hvad håber du, at du har gjort om et år?', 'Hvilken sætning i dit brev rørte dig mest?'),
+    q('Hvad betyder det for dig at gennemføre i morgen?', 'Hvad har du allerede vundet, uanset hvordan finalen går?'),
+    q('Hvem er du nu, som du ikke var for 30 dage siden?', 'Hvad vil du tage med dig fra de 30 dage resten af livet?'),
+  ],
+  en: [
+    q('Who do you want to be in 30 days, and what does that person do today?', 'What did you feel when you wrote down your why?'),
+    q('What small win do you start the day with?', 'Which promise to yourself did you keep today?'),
+    q('What do you want to fill your first thoughts with today?', 'What did the first hour give you that your phone usually takes?'),
+    q('What do you want to prove to yourself today?', 'When today did you choose to keep going when you could have stopped?'),
+    q('What will you let go of tonight to give yourself more tomorrow?', 'What are you proud you prioritised today?'),
+    q('What have you put off that you are ready to finish?', 'How does it feel to have more space, outside and inside?'),
+    q('What has this week shown you that you can do?', 'What would you tell yourself from day 1 now?'),
+    q('How will you look after your body today?', 'How has your body thanked you today?'),
+    q('What will you listen for when it is quiet?', 'Which thought came that you had not heard before?'),
+    q('Who decides your choices today: you or your habits?', 'When did you say no today, and what did you say yes to instead?'),
+    q('What do you do when it gets boring?', 'What did you learn about your persistence today?'),
+    q('What will you give yourself today that you deserve?', 'How did it feel to make something good for yourself from scratch?'),
+    q('Who can you lift today by bringing them along?', 'What did doing it with someone else give you?'),
+    q('What do you want to see change by day 30?', 'What do your numbers show that you are proud of?'),
+    q('Where are you stronger than you think?', 'What did you tell yourself during those 60 seconds?'),
+    q('What does the day become when the hardest thing is done first?', 'How did the rest of the day feel once the hardest thing was done?'),
+    q('What matters most to you right now?', 'What did you make room for by saying no?'),
+    q('What do you need to hear from yourself today?', 'What came up in the silence?'),
+    q('What do you already have that you forget to see?', 'Who or what made your day better than you expected?'),
+    q('What would you do today if you were not afraid?', 'What did the fear show you when you did it anyway?'),
+    q('Who are you becoming?', 'What proof do you have from the last 21 days that you are that person?'),
+    q('What is the biggest thing you dare to dream of?', 'How did it feel to write your big goal down?'),
+    q('What is the first step you can take, however you feel?', 'What makes your goal more possible today than yesterday?'),
+    q('Who in your life deserves to hear about your goal?', 'What happened when you said it out loud?'),
+    q('How far do you think you can go if you do not stop?', 'What did you learn about yourself when it got long?'),
+    q('What do you choose to see instead of what is wrong?', 'How did your day change without complaining?'),
+    q('Who can you make a difference for today?', 'How did it feel to give without getting anything back?'),
+    q('What do you hope you have done a year from now?', 'Which sentence in your letter moved you most?'),
+    q('What does finishing tomorrow mean to you?', 'What have you already won, however the finale goes?'),
+    q('Who are you now that you were not 30 days ago?', 'What will you carry with you from these 30 days for the rest of your life?'),
+  ],
+};
+
+const flat = (weeks: Week[], lang: Lang) => weeks.flatMap((w) => w.days.map((day) => ({ ...day, week: w.name }))).map((day, i) => ({ ...day, ...QUESTIONS[lang][i] }));
+export const CHALLENGE: Record<Lang, (ChallengeDay & DayQuestions & { week: string })[]> = { da: flat(DA, 'da'), en: flat(EN, 'en') };

@@ -25,4 +25,10 @@ export function forgetChallenge() {
 export const challengeDay = (start: string, today = todayKey()) => Math.round((Date.parse(today) - Date.parse(start)) / 86_400_000) + 1;
 /** A few days after day 30 to finish the finale and catch up. */
 export const GRACE_DAYS = 3;
+/** Participants get Basis (and Team) from sign-up until 2 days after day 30, like is_member() in the database. */
+export const inChallengeWindow = (start: string | null | undefined, today = todayKey()) => {
+  if (!start) return false;
+  const n = challengeDay(start, today);
+  return n >= -13 && n <= CHALLENGE_LENGTH + 3;
+};
 export const challengeRunning = (start: string | null | undefined) => !!start && challengeDay(start) <= CHALLENGE_LENGTH + GRACE_DAYS;

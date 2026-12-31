@@ -12,7 +12,9 @@ import { TERMS_PATH } from './Legal';
  * Plans + Stripe checkout. With `gate`, it is the first screen for clients without an active plan.
  */
 export default function Membership({ onBack, gate }: { onBack?: () => void; gate?: boolean }) {
-  const { state, updateProfile, activeTier, refresh, sendMessage, email } = useStore();
+  const { state, updateProfile, activeTier: tierOrTrial, trial, refresh, sendMessage, email } = useStore();
+  // challenge participants have Basis on trial: here they choose and pay like everyone else
+  const activeTier = trial ? null : tierOrTrial;
   const { approvedTiers, requestedTier, name } = state.profile;
   const currency = state.profile.currency;
   const [busy, setBusy] = useState<string | null>(null);

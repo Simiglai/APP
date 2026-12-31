@@ -7,7 +7,8 @@ import { supabase } from '../lib/supabase';
 import { planById, priceLabel } from '../lib/plans';
 
 export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }: { onWeekly: () => void; onGoals: () => void; onMind: () => void; onFuture?: () => void; onMembership?: () => void }) {
-  const { state, updateProfile, getDay, streak, activeTier, syncStatus, userId } = useStore();
+  const { state, updateProfile, getDay, streak, activeTier: tierOrTrial, trial, syncStatus, userId } = useStore();
+  const activeTier = trial ? null : tierOrTrial;
   const p = state.profile;
   const { lang, setLang } = useLang();
 
@@ -35,7 +36,7 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
         <button className="card plan-badge" onClick={onMembership}>
           <span>
             <small className="muted">{t("Your membership")}</small>
-            <strong>{activeTier ? `${planById(activeTier).name} · ${priceLabel(planById(activeTier), p.currency)}` : t('No active plan')}</strong>
+            <strong>{activeTier ? `${planById(activeTier).name} · ${priceLabel(planById(activeTier), p.currency)}` : (trial ? t('Unbreakable 30 · Basis free until day 30') : t('No active plan'))}</strong>
           </span>
           <span className="edit-link">{t("Manage ›")}</span>
         </button>
@@ -43,7 +44,7 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
         <div className="card plan-badge">
           <span>
             <small className="muted">{t("Your membership")}</small>
-            <strong>{activeTier ? planById(activeTier).name : t('No active plan')}</strong>
+            <strong>{activeTier ? planById(activeTier).name : (trial ? t('Unbreakable 30 · Basis free until day 30') : t('No active plan'))}</strong>
           </span>
         </div>
       )}

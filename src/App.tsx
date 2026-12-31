@@ -26,6 +26,14 @@ import { IconHealth, IconMe, IconPartner, IconTeam, IconToday, IconTrain } from 
 import Health from './screens/Health';
 import Team from './screens/Team';
 
+/** Challenge participants: Unbreakable in place of Health and Coach (AI and your time are what they buy). */
+const TRIAL_TABS = [
+  { id: 'today', label: 'Today', Icon: IconToday },
+  { id: 'challenge', label: 'Unbreakable', Icon: IconHealth },
+  { id: 'train', label: 'Train', Icon: IconTrain },
+  { id: 'team', label: 'Team', Icon: IconTeam },
+  { id: 'me', label: 'Me', Icon: IconMe },
+] as const;
 const TABS = [
   { id: 'today', label: 'Today', Icon: IconToday },
   { id: 'train', label: 'Train', Icon: IconTrain },
@@ -35,11 +43,11 @@ const TABS = [
   { id: 'me', label: 'Me', Icon: IconMe },
 ] as const;
 /** Sub-screens reachable from tabs but not shown in the tab bar. */
-type Screen = (typeof TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind' | 'future' | 'challenge';
+type Screen = (typeof TABS)[number]['id'] | (typeof TRIAL_TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind' | 'future' | 'challenge';
 const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me', challenge: 'today' };
 
 function Shell() {
-  const { state, activeTier, userId } = useStore();
+  const { state, activeTier, trial, userId } = useStore();
   const [screen, setScreen] = useState<Screen>(() => {
     const q = new URLSearchParams(location.search);
     return q.has('checkout') ? 'membership' : q.has('strava') ? 'health' : 'today';
@@ -91,12 +99,13 @@ function Shell() {
     return <main className="app">{IS_NATIVE || existing ? <NoMembership existing={existing} /> : <Membership gate />}</main>;
   }
 
+  if (trial && (screen === 'health' || screen === 'partner')) setScreen('today');
   const go = (s: Screen) => {
-    if (PARENT[s]) setBack(TABS.some((t) => t.id === screen) ? screen : 'me');
+    if (PARENT[s] && !(trial && s === 'challenge')) setBack((trial ? TRIAL_TABS : TABS).some((t) => t.id === screen) ? screen : 'me');
     setScreen(s);
     window.scrollTo({ top: 0 });
   };
-  const activeTab = PARENT[screen] ? back : screen;
+  const activeTab = trial && screen === 'challenge' ? 'challenge' : PARENT[screen] ? back : screen;
   // the store apps don't sell memberships, so they have no way to the plans page
   const upgrade = CAN_BUY ? () => go('membership') : undefined;
 
@@ -122,7 +131,7 @@ function Shell() {
         )}
         {screen === 'mind' && <Mind onUpgrade={upgrade} onBack={() => go(back)} />}
         {screen === 'future' && <Future onBack={() => go(back)} />}
-        {screen === 'challenge' && <Challenge member onBack={() => go(back)} />}
+        {screen === 'challenge' && <Challenge member={!trial} onBack={trial ? undefined : () => go(back)} onContinue={trial && CAN_BUY ? () => go('membership') : undefined} />}
         {screen === 'partner' && <Partner />}
         {screen === 'me' && <Me onWeekly={() => go('week')} onGoals={() => go('goals')} onMind={() => go('mind')} onFuture={() => go('future')} onMembership={upgrade} />}
         {screen === 'goals' && <Goals onBack={() => go(back)} />}
@@ -130,7 +139,7 @@ function Shell() {
         {screen === 'membership' && <Membership onBack={() => go(back)} />}
       </main>
       <nav className="tabbar">
-        {TABS.map((t) => (
+        {(trial ? TRIAL_TABS : TABS).map((t) => (
           <button key={t.id} className={activeTab === t.id ? 'is-on' : ''} onClick={() => go(t.id)}>
             <t.Icon />
             {tr(t.label)}

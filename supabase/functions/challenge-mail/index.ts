@@ -35,7 +35,8 @@ function mail(lang: 'da' | 'en', name: string, n: number, unsub: string, member 
   <div style="opacity:.8">${da ? 'af 30' : 'of 30'} · ${countdown}</div>
  </div>
  <div style="background:#fff;border-radius:18px;padding:24px;margin-top:14px">
-  <p style="margin:0 0 6px">${hi},</p>
+  <p style="margin:0 0 12px">${hi},</p>
+  <div style="background:#fff6e0;color:#6b4b00;border-radius:12px;padding:12px 14px;font-weight:600;line-height:1.4;margin-bottom:16px">☀️ ${da ? 'Dagens spørgsmål' : 'Today’s question'}: ${esc(day.morning)}</div>
   <div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b7280">${esc(day.week)}</div>
   <h1 style="margin:4px 0 10px;font-size:24px;color:#13264a">${esc(day.title)}</h1>
   <p style="font-size:17px;font-weight:600;line-height:1.4;margin:0 0 10px">${esc(day.task)}</p>
@@ -46,7 +47,7 @@ function mail(lang: 'da' | 'en', name: string, n: number, unsub: string, member 
  </div>
  <p style="font-size:12px;color:#6b7280;text-align:center;line-height:1.5">${da ? 'Du får denne mail, fordi du er med i Unbreakable 30.' : 'You get this email because you joined Unbreakable 30.'}<br><a href="${unsub}" style="color:#6b7280">${da ? 'Stop de daglige mails' : 'Stop the daily emails'}</a></p>
 </div></body></html>`;
-  const text = `${hi},\n\n${subject}\n\n${day.task}\n\n${day.why}\n\n${APP}\n\n${da ? 'Stop de daglige mails' : 'Stop the daily emails'}: ${unsub}`;
+  const text = `${hi},\n\n☀️ ${day.morning}\n\n${subject}\n\n${day.task}\n\n${day.why}\n\n${APP}\n\n${da ? 'Stop de daglige mails' : 'Stop the daily emails'}: ${unsub}`;
   return { subject, html, text };
 }
 
