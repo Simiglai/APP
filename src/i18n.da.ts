@@ -1048,4 +1048,10 @@ export const DA: Record<string, string> = {
   'Tonight': 'I aften',
   '(optional)': '(valgfrit)',
   'Welcome from {coach}': 'Velkommen fra {coach}',
+  'Unbreakable 30 · Day 0': 'Unbreakable 30 · Dag 0',
+  'Word for 2027:': 'Ord for 2027:',
+  'Goal:': 'Mål:',
+  'Why:': 'Hvorfor:',
+  'What has stopped them:': 'Hvad har stoppet dem:',
+  'On day 30:': 'På dag 30:',
 };

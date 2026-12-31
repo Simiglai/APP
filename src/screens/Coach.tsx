@@ -1,3 +1,4 @@
+import type { Intake } from './Challenge';
 import { challengeDay } from '../lib/challenge';
 import { locale, t } from '../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -202,6 +203,8 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
   const [weeks, setWeeks] = useState<WeekReview[]>([]);
   const [sheets, setSheets] = useState<{ worksheet_id: string; data: Record<string, string | number>; shared_at: string }[]>([]);
   const [openDay, setOpenDay] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [intake, setIntake] = useState<Intake | null>(null);
 
   useEffect(() => {
     const since = addDays(todayKey(), -27);
@@ -216,6 +219,9 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
       setWeeks((w.data ?? []).map((r) => ({ ...(r.data as WeekReview), weekStart: r.week_start })));
       setSheets(s.data ?? []);
     });
+    supabase.rpc('coach_client_email', { client: client.id }).then(({ data }) => setEmail((data as string) ?? ''));
+    supabase.from('challenge_intake').select('sleep, body, mind, courage, goal, why, blockers, future_self, word').eq('user_id', client.id).maybeSingle()
+      .then(({ data }) => setIntake((data as Intake) ?? null));
   }, [client.id]);
 
   const setPlan = async (plan: Tier, status: string) => {
@@ -251,7 +257,19 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
         <p className="muted">
           {planById(profile?.plan ?? client.plan).name} · {t(profile?.plan_status ?? client.plan_status)} · {t('client since')} {client.created_at.slice(0, 10)}
         </p>
+        {email && <p><a href={`mailto:${email}`}>{email}</a></p>}
       </header>
+
+      {intake && (
+        <Card title={t('Unbreakable 30 · Day 0')}>
+          {intake.word && <p><strong>{t('Word for 2027:')}</strong> {intake.word}</p>}
+          <p><strong>{t('Sleep')} / {t('Body')} / {t('Mind')} / {t('Courage')}:</strong> {intake.sleep ?? '–'} / {intake.body ?? '–'} / {intake.mind ?? '–'} / {intake.courage ?? '–'}</p>
+          <p><strong>{t('Goal:')}</strong> {intake.goal || '—'}</p>
+          <p><strong>{t('Why:')}</strong> {intake.why || '—'}</p>
+          <p><strong>{t('What has stopped them:')}</strong> {intake.blockers || '—'}</p>
+          <p><strong>{t('On day 30:')}</strong> {intake.future_self || '—'}</p>
+        </Card>
+      )}
 
       <Card title={t("Identity")}>
         {profile ? (
