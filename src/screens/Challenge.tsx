@@ -1,3 +1,4 @@
+import { MyGreetings } from './Greetings';
 import { todayKey } from '../lib/dates';
 import { useCallback, useEffect, useState } from 'react';
 import { t, useLang } from '../i18n';
@@ -120,6 +121,7 @@ function useTimeLeftToday() { return hms(useSecondsLeft()); }
 /** Before the round starts: a countdown to day 1 and what to prepare. */
 function BeforeStart({ start, onBack, intake, onIntake, seat }: { start: string; onBack?: () => void; intake: Intake | null; onIntake: (i: Intake) => void; seat: Seat }) {
   const { lang } = useLang();
+  const { userId } = useStore();
   const left = useSecondsLeft(() => { const [y, m, d] = start.split('-').map(Number); return new Date(y, m - 1, d); });
   const days = Math.floor(left / 86400);
   const date = new Date(`${start}T12:00:00`).toLocaleDateString(lang === 'da' ? 'da-DK' : 'en-GB', { day: 'numeric', month: 'long' });
@@ -142,6 +144,7 @@ function BeforeStart({ start, onBack, intake, onIntake, seat }: { start: string;
         <p className="challenge__clock">{t('Everyone starts together. Day 1 opens at midnight.')}</p>
         <SeatLine seat={seat} />
       </section>
+      <MyGreetings userId={userId} />
       <WelcomeVideo />
       <DayZero intake={intake} onSaved={onIntake} />
       <section className="card">
@@ -214,7 +217,7 @@ export default function Challenge({ onBack, onContinue, member }: { onBack?: () 
 
 function Running({ start, done, reload, onBack, onContinue, member, intake, onIntake, seat }: { start: string; done: Done[] | null; reload: () => void; onBack?: () => void; onContinue?: () => void; member: boolean; intake: Intake | null; onIntake: (i: Intake) => void; seat: Seat }) {
   const { lang } = useLang();
-  const { state } = useStore();
+  const { state, userId } = useStore();
   const today = challengeDay(start);
   const open = Math.min(today, CHALLENGE_LENGTH);
   const [sel, setSel] = useState(open);
@@ -299,6 +302,7 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
         <SeatLine seat={seat} />
       </section>
 
+      <MyGreetings userId={userId} />
       {today <= 3 && <WelcomeVideo open={!intake} />}
       {!intake && <DayZero intake={null} onSaved={onIntake} />}
 

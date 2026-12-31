@@ -1,3 +1,4 @@
+import { MyGreetings } from './Greetings';
 import { CHALLENGE_LENGTH } from '../content/challenge';
 import { GRACE_DAYS, challengeDay } from '../lib/challenge';
 import { photoOfDay } from '../content/photos';
@@ -22,7 +23,7 @@ const MEAL_LABELS: [keyof Meals, string][] = [
 ];
 
 export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onShare: () => void; onWeekly: () => void; onTrain: () => void; onChallenge?: () => void }) {
-  const { state, getDay, updateDay, streak, sendMessage, activeTier } = useStore();
+  const { state, getDay, updateDay, streak, sendMessage, activeTier, userId } = useStore();
   const [date, setDate] = useState(todayKey());
   const d = getDay(date);
   const set = (patch: Partial<DayEntry>) => updateDay(date, patch);
@@ -94,6 +95,7 @@ export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onS
         <p className="prompt">💭 {dailyPrompt(date)}</p>
       </section>
 
+      {isToday && <MyGreetings userId={userId} />}
       {isToday && onChallenge && (() => {
         const start = state.profile.challengeStart;
         const n = start ? challengeDay(start) : 0;

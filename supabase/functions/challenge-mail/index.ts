@@ -66,6 +66,7 @@ function offer(lang: 'da' | 'en', n: number, done: number) {
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' } });
   if (req.method === 'GET') {
     const u = url.searchParams.get('u') ?? '', s = url.searchParams.get('s') ?? '';
     if (!/^[0-9a-f-]{36}$/.test(u) || s !== (await sign(u))) return page('Link not valid.');
@@ -74,6 +75,37 @@ Deno.serve(async (req) => {
   }
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return new Response(JSON.stringify({ error: 'RESEND_API_KEY missing' }), { status: 500 });
+
+  // ?greetings: tell clients they have a new personal video from the coach (once per greeting, so anyone may call it)
+  if (url.searchParams.has('greetings')) {
+    const { data: rows } = await admin.from('coach_greetings').select('id, client_id').is('mailed_at', null).gt('created_at', new Date(Date.now() - 86_400_000).toISOString());
+    let sent = 0;
+    for (const g of rows ?? []) {
+      const { data: claimed } = await admin.from('coach_greetings').update({ mailed_at: new Date().toISOString() }).eq('id', g.id).is('mailed_at', null).select('id');
+      if (!claimed?.length) continue;
+      const [{ data: prof }, { data: u }] = await Promise.all([
+        admin.from('profiles').select('name, language').eq('id', g.client_id).single(),
+        admin.auth.admin.getUserById(g.client_id),
+      ]);
+      const email = u?.user?.email;
+      if (!email) continue;
+      const da = prof?.language !== 'en';
+      const first = esc((prof?.name ?? '').split(' ')[0]);
+      const subject = da ? '🎥 En personlig hilsen fra Patrick' : '🎥 A personal message from Patrick';
+      const html = `<!doctype html><html><body style="margin:0;background:#f1f1f1;font-family:Helvetica,Arial,sans-serif;color:#1c2333"><div style="max-width:520px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:18px;padding:28px;text-align:center">
+        <div style="font-size:44px">🎥</div>
+        <h1 style="margin:8px 0;color:#13264a;font-size:22px">${da ? `Hej ${first}, jeg har optaget en video til dig` : `Hi ${first}, I recorded a video for you`}</h1>
+        <p style="color:#4b5563;line-height:1.5">${da ? 'Den er kun til dig. Du finder den øverst i appen.' : 'It is just for you. You will find it at the top of the app.'}</p>
+        <p style="margin:22px 0 4px"><a href="${APP}" style="background:#13264a;color:#fff;text-decoration:none;font-weight:700;letter-spacing:.08em;padding:14px 26px;border-radius:12px;display:inline-block">${da ? 'SE VIDEOEN' : 'WATCH THE VIDEO'}</a></p>
+        <p style="color:#4b5563">/Patrick</p></div></div></body></html>`;
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: FROM, to: email, subject, html, text: `${subject}\n\n${APP}` }),
+      });
+      if (r.ok) sent++; else { console.error('resend', r.status, await r.text()); await admin.from('coach_greetings').update({ mailed_at: null }).eq('id', g.id); }
+    }
+    return new Response(JSON.stringify({ sent }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
+  }
   // ?test=<email>&day=<n>: preview one day's mail to one address. Only with the service role key, never from the public.
   const secretKeys = (() => { try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')) as string[]; } catch { return []; } })();
   const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');

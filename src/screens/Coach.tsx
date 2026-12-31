@@ -1,3 +1,4 @@
+import { SendGreeting } from './Greetings';
 import type { Intake } from './Challenge';
 import { challengeDay } from '../lib/challenge';
 import { locale, t } from '../i18n';
@@ -259,6 +260,10 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
         </p>
         {email && <p><a href={`mailto:${email}`}>{email}</a></p>}
       </header>
+
+      <Card title={t('Personal video message')}>
+        <SendGreeting clientId={client.id} name={client.name} />
+      </Card>
 
       {intake && (
         <Card title={t('Unbreakable 30 · Day 0')}>
