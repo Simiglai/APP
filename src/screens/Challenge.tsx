@@ -331,7 +331,9 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
           <p className="challenge__task">{day.task}</p>
           <p className="muted">{day.why}</p>
           {day.video && (
-            <div className="challenge__video"><iframe src={day.video} title={day.title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen /></div>
+            day.video.startsWith('/')
+              ? <video className="challenge__clip" src={day.video} poster={day.video.replace(/\.mp4$/, '.jpg')} controls playsInline preload="metadata" />
+              : <div className="challenge__video"><iframe src={day.video} title={day.title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen /></div>
           )}
           <div className="challenge__three">
             <span>{t('And as every day:')}</span>
