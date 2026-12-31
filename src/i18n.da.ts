@@ -1047,4 +1047,5 @@ export const DA: Record<string, string> = {
   'The January team · You are no. {n}': 'Januar-holdet · Du er nr. {n}',
   'Tonight': 'I aften',
   '(optional)': '(valgfrit)',
+  'Welcome from {coach}': 'Velkommen fra {coach}',
 };

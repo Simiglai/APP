@@ -85,6 +85,19 @@ function DayZero({ intake, onSaved }: { intake: Intake | null; onSaved: (i: Inta
   );
 }
 
+/** Patrick's welcome to the team (hosted with the app). */
+function WelcomeVideo({ open: startOpen = true }: { open?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <section className="card challenge__welcome">
+      <button className="challenge__welcome-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span>▶︎ {t('Welcome from {coach}', { coach: COACH_NAME })}</span><span aria-hidden>{open ? '–' : '+'}</span>
+      </button>
+      {open && <video className="challenge__clip" src="/videos/unbreakable-velkomst.mp4" poster="/videos/unbreakable-velkomst.jpg" controls playsInline preload="metadata" />}
+    </section>
+  );
+}
+
 function SeatLine({ seat }: { seat: Seat }) {
   if (!seat?.seat) return null;
   return <p className="challenge__seat">{t('The January team · You are no. {n}', { n: seat.seat })}</p>;
@@ -129,6 +142,7 @@ function BeforeStart({ start, onBack, intake, onIntake, seat }: { start: string;
         <p className="challenge__clock">{t('Everyone starts together. Day 1 opens at midnight.')}</p>
         <SeatLine seat={seat} />
       </section>
+      <WelcomeVideo />
       <DayZero intake={intake} onSaved={onIntake} />
       <section className="card">
         <header className="card__head"><h2>{t('Get ready')}</h2></header>
@@ -285,6 +299,7 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
         <SeatLine seat={seat} />
       </section>
 
+      {today <= 3 && <WelcomeVideo open={!intake} />}
       {!intake && <DayZero intake={null} onSaved={onIntake} />}
 
       {finished && (
