@@ -11,6 +11,7 @@ import { CHALLENGE_PATH, challengeDay, forgetChallenge } from '../lib/challenge'
 import { PHOTOS } from '../content/photos';
 import { COACH_NAME } from '../config';
 import { PhotoHead } from '../ui';
+import { readDraft, writeDraft } from '../lib/draft';
 
 type Done = { day: number; note: string };
 export type Intake = { sleep: number | null; body: number | null; mind: number | null; courage: number | null; goal: string; why: string; blockers: string; future_self: string; word: string };
@@ -22,11 +23,13 @@ const areaLabel = (a: (typeof AREAS)[number]) => ({ sleep: t('Sleep'), body: t('
 /** Day 0: where you start. Saved, and shown again on day 30 next to where you end. */
 function DayZero({ intake, onSaved }: { intake: Intake | null; onSaved: (i: Intake) => void }) {
   const { userId } = useStore();
-  const [f, setF] = useState<Intake>(intake ?? { sleep: null, body: null, mind: null, courage: null, goal: '', why: '', blockers: '', future_self: '', word: '' });
-  const [open, setOpen] = useState(!intake);
+  const draftKey = `day0:${userId}`;
+  const [draft] = useState(() => (intake ? null : readDraft<Intake>(draftKey)));
+  const [f, setF] = useState<Intake>(intake ?? draft ?? { sleep: null, body: null, mind: null, courage: null, goal: '', why: '', blockers: '', future_self: '', word: '' });
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const set = (k: keyof Intake, v: string | number) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k: keyof Intake, v: string | number) => setF((x) => { const n = { ...x, [k]: v }; if (!intake) writeDraft(draftKey, n); return n; });
   const ready = AREAS.every((a) => f[a]) && f.goal.trim() && f.future_self.trim();
 
   const save = async () => {
@@ -35,6 +38,7 @@ function DayZero({ intake, onSaved }: { intake: Intake | null; onSaved: (i: Inta
     const { error } = await supabase.from('challenge_intake').upsert(row);
     setBusy(false);
     if (error) return setError(error.message);
+    writeDraft(draftKey, null);
     onSaved(f); setOpen(false);
   };
 
@@ -47,6 +51,16 @@ function DayZero({ intake, onSaved }: { intake: Intake | null; onSaved: (i: Inta
         <div className="challenge__scores">{AREAS.map((a) => <div key={a}><strong>{intake[a]}</strong><span>{areaLabel(a)}</span></div>)}</div>
         <p className="muted small">{t('On day 30 you’ll see this again next to where you are then.')}</p>
         <button className="btn btn--link" onClick={() => setOpen(true)}>{t('Edit')}</button>
+      </section>
+    );
+  }
+  if (!open) {
+    return (
+      <section className="card challenge__zero">
+        <p className="future__when">{t('Day 0 · Where you start')}</p>
+        <h2>{t('Who are you today, and who do you want to be?')}</h2>
+        <p className="muted">{t('5 minutes. {coach} reads it and uses it to help you.', { coach: COACH_NAME })}</p>
+        <button className="btn" onClick={() => setOpen(true)}>{draft ? t('Continue where you left off') : t('Fill in day 0')}</button>
       </section>
     );
   }
@@ -82,20 +96,21 @@ function DayZero({ intake, onSaved }: { intake: Intake | null; onSaved: (i: Inta
         <input className="input" maxLength={40} value={f.word} onChange={(e) => set('word', e.target.value)} placeholder={t('e.g. Courage')} />
       </label>
       {error && <p className="error">{error}</p>}
+      {!ready && <p className="muted small">{t('Still missing: {what}', { what: [!AREAS.every((a) => f[a]) && t('your four numbers'), !f.goal.trim() && t('your goal'), !f.future_self.trim() && t('who you want to be')].filter(Boolean).join(', ') })}</p>}
       <button className="btn btn--big" disabled={busy || !ready} onClick={save}>{busy ? '…' : t('Save my starting point')}</button>
     </section>
   );
 }
 
 /** Patrick's welcome to the team (hosted with the app). */
-function WelcomeVideo({ open: startOpen = true }: { open?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+function WelcomeVideo() {
+  const [open, setOpen] = useState(false);
   return (
     <section className="card challenge__welcome">
       <button className="challenge__welcome-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>▶︎ {t('Welcome from {coach}', { coach: COACH_NAME })}</span><span aria-hidden>{open ? '–' : '+'}</span>
+        {!open && <img src="/videos/unbreakable-velkomst.jpg" alt="" />}<span>▶︎ {t('Welcome from {coach}', { coach: COACH_NAME })}{!open && <small>{t('1 minute')}</small>}</span><span aria-hidden>{open ? '–' : '›'}</span>
       </button>
-      {open && <video className="challenge__clip" src="/videos/unbreakable-velkomst.mp4" poster="/videos/unbreakable-velkomst.jpg" controls playsInline preload="metadata" />}
+      {open && <video className="challenge__clip" src="/videos/unbreakable-velkomst.mp4" poster="/videos/unbreakable-velkomst.jpg" controls playsInline autoPlay />}
     </section>
   );
 }
@@ -233,7 +248,10 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
   const day = CHALLENGE[lang][sel - 1];
   const isDone = doneSet.has(sel);
 
-  useEffect(() => { setNote((done ?? []).find((d) => d.day === sel)?.note ?? ''); }, [sel, done]);
+  const saved = (done ?? []).find((d) => d.day === sel)?.note ?? '';
+  const draftKey = `day${sel}:${userId}`;
+  useEffect(() => { setNote(readDraft<string>(draftKey) ?? saved); }, [draftKey, saved, done]);
+  const write = (v: string) => { setNote(v); writeDraft(draftKey, v === saved ? null : v); };
 
   // streak: consecutive done days ending today (or yesterday, if today isn't ticked yet)
   let streak = 0;
@@ -241,11 +259,12 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
 
   const tick = async () => {
     setBusy(true);
-    const { error } = isDone && note === ((done ?? []).find((d) => d.day === sel)?.note ?? '')
+    const { error } = isDone && note === saved
       ? await supabase.rpc('undo_challenge_day', { d: sel })
       : await supabase.rpc('complete_challenge_day', { d: sel, reflection: note });
     setBusy(false);
     if (error) return alert(error.message);
+    writeDraft(draftKey, null);
     reload();
   };
 
@@ -277,8 +296,7 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
     <div className="stack challenge">
       {onBack && <button className="btn btn--link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>{t('‹ Back')}</button>}
 
-      <section className="card card--accent challenge__count">
-        <p className="challenge__brand">UNBREAKABLE 30</p>
+      <section className="card card--accent challenge__count challenge__count--row">
         <div className="challenge__ring" style={{ ['--p' as string]: `${pct}%` }}>
           <div>
             <small>{t('Day')}</small>
@@ -286,6 +304,7 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
             <small>{t('of {n}', { n: CHALLENGE_LENGTH })}</small>
           </div>
         </div>
+        <div className="challenge__now">
         {finished ? (
           <p className="challenge__big">{doneSet.has(CHALLENGE_LENGTH) ? t('You did it. 🏁') : t('The 30 days are over.')}</p>
         ) : (
@@ -300,12 +319,13 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
           <div><strong>{doneCount}</strong><span>{t('days done')}</span></div>
           <div><strong>{streak}</strong><span>{t('day streak 🔥')}</span></div>
         </div>
+        </div>
         <SeatLine seat={seat} />
       </section>
 
       <MyGreetings userId={userId} />
-      {today <= 3 && <WelcomeVideo open={!intake} />}
-      {!intake && <DayZero intake={null} onSaved={onIntake} />}
+      {today <= 3 && <WelcomeVideo />}
+      {!intake && today <= 3 && <DayZero intake={null} onSaved={onIntake} />}
 
       {finished && (
         <section className="card challenge__diploma">
@@ -333,7 +353,7 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
           <p className="muted">{day.why}</p>
           {day.video && (
             day.video.startsWith('/')
-              ? <video className="challenge__clip" src={day.video} poster={day.video.replace(/\.mp4$/, '.jpg')} controls playsInline preload="metadata" />
+              ? <video className="challenge__clip" src={day.video} poster={day.video.replace(/\.mp4$/, '.jpg')} controls playsInline preload="none" />
               : <div className="challenge__video"><iframe src={day.video} title={day.title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen /></div>
           )}
           <div className="challenge__three">
@@ -342,11 +362,11 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
           </div>
           <label className="field">
             <span className="field__label">🌙 {t('Tonight')}: {day.evening}</span>
-            <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Write freely (optional)')} />
+            <textarea className="input" rows={3} value={note} onChange={(e) => write(e.target.value)} placeholder={t('Write freely (optional)')} />
             <span className="muted small">🔒 {t('Only you and {coach} can see your answer. It is never shared with the team.', { coach: COACH_NAME })}</span>
           </label>
           <button className={`btn btn--big${isDone ? ' btn--ghost' : ''}`} disabled={busy} onClick={tick}>
-            {busy ? '…' : !isDone ? t('Done ✓') : note !== ((done ?? []).find((d) => d.day === sel)?.note ?? '') ? t('Save') : t('Done ✓ · tap to undo')}
+            {busy ? '…' : !isDone ? t('Done ✓') : note !== saved ? t('Save') : t('Done ✓ · tap to undo')}
           </button>
           {isDone && (shared.includes(sel)
             ? <p className="done-banner">{t('✓ Shared in Team. Go and cheer on the others.')}</p>
@@ -355,6 +375,7 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
         </section>
       )}
 
+      {!intake && today > 3 && today <= CHALLENGE_LENGTH && <DayZero intake={null} onSaved={onIntake} />}
       {today <= CHALLENGE_LENGTH && <PersonalChallenge userId={userId!} start={start} />}
 
       <section className="card">

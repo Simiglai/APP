@@ -2,6 +2,7 @@ import { t, useLang } from '../i18n';
 import { useStore } from '../lib/store';
 import { addDays, todayKey } from '../lib/dates';
 import { Card, LegalLinks, TextField } from '../ui';
+import ValuePicker from './ValuePicker';
 import { deleteAccount } from '../lib/account';
 import { supabase } from '../lib/supabase';
 import { planById, priceLabel } from '../lib/plans';
@@ -68,7 +69,7 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
       </Card>
 
       <Card title={t("Last 14 days")} icon="📊" hint={t("Mood (top) and energy (bottom)")}>
-        <div className="bars">
+        {last14.some((d) => d.mood || d.energy) ? <div className="bars">
           {last14.map((d) => (
             <div key={d.date} className="bars__col" title={d.date}>
               <div className="bars__bar bars__bar--mood" style={{ height: `${(d.mood ?? 0) * 8}px` }} />
@@ -76,7 +77,7 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
               <small>{Number(d.date.slice(-2))}</small>
             </div>
           ))}
-        </div>
+        </div> : <p className="muted">{t('Check in under Today, and your curve starts here.')}</p>}
       </Card>
 
       <Card title={t("My identity")} icon="🪞" hint={t("Who am I?")}>
@@ -88,8 +89,8 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
       <Card title={t("My purpose")} icon="🧭">
         <TextField multiline value={p.purpose} onChange={(purpose) => updateProfile({ purpose })} placeholder={t("My mission is…")} />
       </Card>
-      <Card title={t("Core values")} icon="⚓">
-        <div className="chips">{p.values.map((v) => <span key={v} className="chip is-on">{t(v)}</span>)}</div>
+      <Card title={t("Core values")} icon="⚓" hint={t("Pick up to 3. These are your compass on hard days.")}>
+        <ValuePicker values={p.values} onChange={(values) => updateProfile({ values })} />
       </Card>
 
       <Card title={t("Language")}>

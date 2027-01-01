@@ -1,3 +1,4 @@
+import { PRIVACY_PATH, TERMS_PATH } from '../lib/paths';
 import { formatPrice } from '../config';
 /**
  * Privacy policy (privatlivspolitik) and terms of sale (handelsbetingelser).
@@ -10,8 +11,6 @@ import { PLANS, priceLabel, EXPERTS } from '../lib/plans';
 import { getLang } from '../i18n';
 import { BrandLogo } from '../ui';
 
-export const PRIVACY_PATH = '/privatliv';
-export const TERMS_PATH = '/handelsbetingelser';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="legal__section">
@@ -220,7 +219,7 @@ function TermsDA() {
         <p>Prisændringer varsles mindst 30 dage før, de træder i kraft, så du kan nå at opsige.</p>
       </Section>
       <Section title="9. Klage">
-        <p>Kontakt os først på <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>. Du kan også klage til <a href="https://www.forbrug.dk" target="_blank" rel="noopener">Nævnenes Hus</a> eller via EU-Kommissionens klageportal. Aftalen er underlagt lovgivningen i Wyoming, USA. Som forbruger bevarer du altid den beskyttelse, du har efter de ufravigelige forbrugerregler i dit bopælsland.</p>
+        <p>Kontakt os først på <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>. Du kan også klage til <a href="https://www.forbrug.dk" target="_blank" rel="noopener">Nævnenes Hus</a>. Aftalen er underlagt lovgivningen i Wyoming, USA. Som forbruger bevarer du altid den beskyttelse, du har efter de ufravigelige forbrugerregler i dit bopælsland.</p>
       </Section>
     </>
   );
@@ -260,7 +259,7 @@ function TermsEN() {
         <p>Price changes are announced at least 30 days in advance so you can cancel in time.</p>
       </Section>
       <Section title="9. Complaints">
-        <p>Contact us first at <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>. You can also complain to the Danish Complaints Board (<a href="https://www.forbrug.dk" target="_blank" rel="noopener">Nævnenes Hus</a>) or via the EU Commission’s complaints portal. The agreement is governed by the laws of Wyoming, USA. As a consumer you always keep the protection of the mandatory consumer laws of the country where you live.</p>
+        <p>Contact us first at <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>. You can also complain to the Danish Complaints Board (<a href="https://www.forbrug.dk" target="_blank" rel="noopener">Nævnenes Hus</a>). The agreement is governed by the laws of Wyoming, USA. As a consumer you always keep the protection of the mandatory consumer laws of the country where you live.</p>
       </Section>
     </>
   );
@@ -271,11 +270,11 @@ export default function Legal({ page }: { page: 'privacy' | 'terms' }) {
   return (
     <main className="app legal">
       <div className="stack">
-        <a href="/" className="brandbar">
+        <a href="/" className="brandbar" aria-label={da ? 'Til appen' : 'Back to the app'}>
           <BrandLogo />
         </a>
         {page === 'privacy' ? (da ? <PrivacyDA /> : <PrivacyEN />) : da ? <TermsDA /> : <TermsEN />}
-        <p className="muted small">
+        <p className="muted small legal-links">
           <a href={PRIVACY_PATH}>{da ? 'Privatlivspolitik' : 'Privacy policy'}</a> · <a href={TERMS_PATH}>{da ? 'Handelsbetingelser' : 'Terms of sale'}</a> · <a href="/">{da ? 'Til appen' : 'Back to the app'}</a>
         </p>
       </div>

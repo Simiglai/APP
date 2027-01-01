@@ -5,9 +5,9 @@ import { hasFeature } from '../lib/plans';
 import { COACH_NAME } from '../config';
 import { t } from '../i18n';
 import { Card, Locked, PhotoHead } from '../ui';
-import { UniverseTeaser } from './Universe';
+import { UniverseTeaser } from './UniverseTeaser';
 
-export const TRAININGPEAKS_URL = 'https://app.trainingpeaks.com';
+import { TRAININGPEAKS_URL } from '../lib/paths';
 
 /**
  * Training tab.

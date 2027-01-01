@@ -2,8 +2,7 @@ import { t } from '../i18n';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { BrandLogo, TextField } from '../ui';
-
-const VALUE_OPTIONS = ['Discipline', 'Health', 'Family', 'Growth', 'Courage', 'Integrity', 'Freedom', 'Faith', 'Service', 'Excellence', 'Joy', 'Wealth', 'Love', 'Adventure'];
+import ValuePicker from './ValuePicker';
 
 export default function Onboarding() {
   const { state, updateProfile } = useStore();
@@ -47,21 +46,7 @@ export default function Onboarding() {
       body: (
         <>
           <p className="muted">{t("Pick up to 3. These are your compass on hard days.")}</p>
-          <div className="chips">
-            {VALUE_OPTIONS.map((v) => {
-              const on = p.values.includes(v);
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  className={`chip${on ? ' is-on' : ''}`}
-                  onClick={() => updateProfile({ values: on ? p.values.filter((x) => x !== v) : p.values.length < 3 ? [...p.values, v] : p.values })}
-                >
-                  {t(v)}
-                </button>
-              );
-            })}
-          </div>
+          <ValuePicker values={p.values} onChange={(values) => updateProfile({ values })} />
         </>
       ),
       ok: p.values.length > 0,

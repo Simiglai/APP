@@ -6,7 +6,7 @@ import { formatPrice } from '../config';
 import { BOOKING_URL, COACH_NAME, type Currency } from '../config';
 import { callFunction, supabase } from '../lib/supabase';
 import { ComparisonTable, LegalLinks, PlanPrice } from '../ui';
-import { TERMS_PATH } from './Legal';
+import { TERMS_PATH } from '../lib/paths';
 
 /**
  * Plans + Stripe checkout. With `gate`, it is the first screen for clients without an active plan.

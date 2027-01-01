@@ -71,12 +71,16 @@ Live at **https://app.patricksimiglai.com** (also https://ps-daily.netlify.app; 
 4. ✓ Custom domain app.patricksimiglai.com live with HTTPS.
 5. Create Patrick's own account and set `role = 'coach'`.
 
-## Waitlist & launch offer
+## Sign-up
 
-- Public page **https://app.patricksimiglai.com/venteliste** (Danish/English). Share with `?ref=instagram`, `?ref=bio`, `?ref=story`, `?ref=friend` to see where sign-ups come from.
-- Sign-ups (name, email, language, source, explicit marketing consent) go to the `waitlist` table — anyone can add themselves, only the coach can read it. Coach dashboard → **Venteliste**: count, sources, list, CSV download, copy all emails, unsubscribe.
-- **Launch offer:** an email on the waitlist gets **7 days free** on its first subscription (`create-checkout` adds a Stripe trial).
-- Share images: `marketing/instagram-post.png` (1080×1080), `marketing/instagram-story.png` (1080×1920), link preview `public/og.png` (1200×630); re-render with `node marketing/render.cjs <out-dir>`.
+- The waitlist is closed: `/venteliste` goes straight to sign-up, and nobody can be added to the `waitlist` table any more.
+- Share images: `marketing/instagram-post.png` (1080×1080), `marketing/instagram-story.png` (1080×1920), link preview `public/og.jpg` (1200×630); re-render with `node marketing/render.cjs <out-dir>`.
+
+## How the app loads
+
+- Today and Unbreakable ship with the app; every other screen is fetched when the phone is idle (`LATER` in `src/App.tsx`). Libraries are in their own files, so an update only re-downloads our own code.
+- Photos and brand files are cached for 30 days and videos for 1 day (`public/_headers`): **give a changed photo or video a new file name.**
+- Text being written (day 0, evening answer) is kept on the phone until it is saved (`src/lib/draft.ts`).
 
 ## Health & nutrition agent
 

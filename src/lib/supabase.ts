@@ -4,6 +4,9 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config';
 /** Read before the client consumes the URL hash: did the user open an invitation link? */
 export const OPENED_INVITE = typeof location !== 'undefined' && /type=invite/.test(location.hash);
 
+/** The confirmation or reset link was too old or already used (Supabase sends the reason back in the address). */
+export const LINK_FAILED = typeof location !== 'undefined' && /error_code=otp_expired|error=access_denied/.test(location.hash);
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true },
 });

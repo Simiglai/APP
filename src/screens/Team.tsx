@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useStore } from '../lib/store';
 import { todayKey } from '../lib/dates';
 import { locale, t } from '../i18n';
-import { PRIVACY_PATH } from './Legal';
+import { PRIVACY_PATH } from '../lib/paths';
 import { Card } from '../ui';
 
 /**
@@ -170,6 +170,7 @@ export default function Team() {
       )}
 
       {error && <p className="error">{error}</p>}
+      {loading && items.length === 0 && <div className="spinner" />}
       {!loading && items.length === 0 && (
         <p className="empty">{t('No activity yet. Tick off today’s training, or share a workout, and be the first, {name}!', { name: firstName || '💪' })}</p>
       )}

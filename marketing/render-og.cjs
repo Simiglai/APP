@@ -1,4 +1,4 @@
-// Renders public/og.png (link preview, 1200×630) with Patrick's mountain photo.
+// Renders public/og.jpg (link preview, 1200×630) with Patrick's mountain photo.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const data = (f, m) => `data:${m};base64,${fs.readFileSync(f).toString('base64')}`;
@@ -15,4 +15,4 @@ img { width: 150px; } h1 { font-size: 64px; line-height: 1.05; margin: 10px 0 0;
 .tag { align-self: flex-start; font-size: 22px; font-weight: 700; border: 2px solid rgba(255,255,255,.6); border-radius: 999px; padding: 10px 22px; }
 </style><div class="w"><img src="${logo}"><h1>Personlig rådgivning</h1><p>Hav Patrick med i lommen.<br>Fleksibelt og nemt.</p><span class="tag">Tilpas din pakke måned efter måned</span></div>`;
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-  await p.setContent(html); await p.waitForTimeout(400); await p.screenshot({ path: 'public/og.png' }); await b.close(); })();
+  await p.setContent(html); await p.waitForTimeout(400); await p.screenshot({ path: 'public/og.jpg' }); await b.close(); })();

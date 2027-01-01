@@ -166,19 +166,6 @@ export default function Universe({ onBack, onUpgrade, onGo }: { onBack: () => vo
   );
 }
 
-/** Card that opens the universe, used on Today and Training. */
-export function UniverseTeaser({ onOpen }: { onOpen: () => void }) {
-  const { activeTier, trial } = useStore();
-  const allowed = !trial && hasFeature(activeTier, 'universe');
-  return (
-    <button className="card future-teaser" onClick={onOpen}>
-      <span aria-hidden>🌍</span>
-      <span><strong>{t('Patrick’s universe')}</strong><small>{t('Training, recovery, recipes and recommendations')}</small></span>
-      <span aria-hidden>{allowed ? '›' : '🔒'}</span>
-    </button>
-  );
-}
-
 /** Scale a phone photo down to max 1600 px JPEG before upload. */
 async function shrink(file: File): Promise<Blob> {
   const url = URL.createObjectURL(file);

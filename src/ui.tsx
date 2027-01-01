@@ -1,6 +1,6 @@
 import { getLang, t } from './i18n';
 import type { Photo } from './content/photos';
-import type { ReactNode } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 import { formatPrice } from './config';
 import { useStore } from './lib/store';
 import { CAN_BUY } from './lib/native';
@@ -184,4 +184,43 @@ export function PhotoHead({ photo, title, sub, line = true, tall, children }: { 
       </div>
     </header>
   );
+}
+
+/** A card that folds. Remembers what this person keeps open; `filled` shows a tick, so a closed card still tells its state. */
+export function Fold({ id, title, hint, filled, startOpen = false, children }: { id: string; title: string; hint?: string; filled?: boolean; startOpen?: boolean; children: ReactNode }) {
+  const key = `ps-fold:${id}`;
+  const [open, setOpen] = useState(() => {
+    try { const v = localStorage.getItem(key); return v ? v === '1' : startOpen; } catch { return startOpen; }
+  });
+  const toggle = () => {
+    setOpen(!open);
+    try { localStorage.setItem(key, open ? '0' : '1'); } catch { /* private mode */ }
+  };
+  return (
+    <section className={`card fold${open ? ' is-open' : ''}`}>
+      <button type="button" className="fold__head" aria-expanded={open} onClick={toggle}>
+        <span className="card__head"><h2>{title}</h2>{hint && <p className="card__hint">{hint}</p>}</span>
+        {filled && <span className="fold__done" aria-label={t('Filled in')}>✓</span>}
+        <span className="fold__arrow" aria-hidden>›</span>
+      </button>
+      {open && children}
+    </section>
+  );
+}
+
+/** Catches a crash in one screen, so the person gets a way back instead of a white page. */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: unknown) { console.error('screen crashed', error); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="stack center" style={{ paddingTop: '20vh' }}>
+        <h1>{t('Something went wrong')}</h1>
+        <p className="muted">{t('What you have written is saved. Load the app again to continue.')}</p>
+        <button className="btn btn--big" onClick={() => location.replace('/')}>{t('Load again')}</button>
+      </div>
+    );
+  }
 }

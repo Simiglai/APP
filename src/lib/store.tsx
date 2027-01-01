@@ -408,7 +408,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
             messages: s.messages.some((x) => x.id === m.id) ? s.messages.filter((x) => x.id !== temp.id) : s.messages.map((x) => (x.id === temp.id ? m : x)),
           }));
         })
-        .catch(() => setState((s) => ({ ...s, messages: s.messages.map((x) => (x.id === temp.id ? { ...x, text: `${x.text}\n\n⚠️ Not sent — check your connection` } : x)) })));
+        .catch(() => setState((s) => ({ ...s, messages: s.messages.map((x) => (x.id === temp.id ? { ...x, text: `${x.text}\n\n⚠️ ${t('Not sent — check your connection')}` } : x)) })));
     },
     [userId],
   );

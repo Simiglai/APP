@@ -4,14 +4,14 @@ import { isExistingCustomer } from '../lib/existingCustomer';
 import { cameForChallenge, joinsCohort } from '../lib/challenge';
 import { IS_NATIVE, WEB_URL } from '../lib/native';
 import { useState, type FormEvent } from 'react';
-import { supabase } from '../lib/supabase';
+import { LINK_FAILED, supabase } from '../lib/supabase';
 import { COACH_NAME, LEGAL_VERSION, defaultCurrency } from '../config';
-import { PRIVACY_PATH, TERMS_PATH } from './Legal';
+import { PRIVACY_PATH, TERMS_PATH } from '../lib/paths';
 import { BrandLogo, LegalLinks } from '../ui';
 
 export default function Auth() {
   // the store apps are for existing members: they open on log in, without sign-up
-  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(IS_NATIVE ? 'signin' : 'signup');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(IS_NATIVE || LINK_FAILED ? 'signin' : 'signup');
   const [sent, setSent] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -22,6 +22,8 @@ export default function Auth() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [show, setShow] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(LINK_FAILED);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -46,7 +48,7 @@ export default function Auth() {
         ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: WEB_URL })
         : await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) setError(friendly(error.message));
+    if (error) { setError(friendly(error.message)); setUnconfirmed(/not confirmed/i.test(error.message)); }
     else if (mode === 'reset') setSent(true);
   };
 
@@ -56,8 +58,10 @@ export default function Auth() {
         <BrandLogo variant="logo" className="onboard__logo" />
         <h1>{t('Check your email 📬')}</h1>
         <p className="muted">{t('We sent a confirmation link to {email}. Tap it to activate your account — then you’re in.', { email })}</p>
-        <p className="muted small">{t('Can’t find it? Check your spam folder.')}</p>
-        <button className="btn btn--link" onClick={() => { setConfirm(false); setMode('signin'); }}>{t('I’ve confirmed — log in')}</button>
+        <p className="muted small">{t('Can’t find it? Check your spam folder. Already have an account? Then no email is sent: just log in.')}</p>
+        <button className="btn btn--big" onClick={() => { setConfirm(false); setMode('signin'); }}>{t('I’ve confirmed — log in')}</button>
+        <Resend email={email} />
+        <button className="btn btn--link" onClick={() => setConfirm(false)}>{t('Wrong email? Correct it')}</button>
       </div>
     );
   }
@@ -99,13 +103,14 @@ export default function Auth() {
           <span className="field__label">{t("Password")}</span>
           <input
             className="input"
-            type="password"
+            type={show ? 'text' : 'password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
             minLength={8}
             required
           />
+          <button type="button" className="auth__show" onClick={() => setShow(!show)}>{show ? t('Hide password') : t('Show password')}</button>
           {mode === 'signup' && <span className="muted small">{t("At least 8 characters.")}</span>}
         </label>
         )}
@@ -126,7 +131,9 @@ export default function Auth() {
           </label>
         )}
         {sent && <p className="done-banner">{t("✓ Check your email for the reset link.")}</p>}
+        {LINK_FAILED && !error && mode === 'signin' && <p className="error">{t('That link has expired or was already used. Try to log in. If it doesn’t work, get a new link below.')}</p>}
         {error && <p className="error">{error}</p>}
+        {unconfirmed && mode === 'signin' && <Resend email={email} />}
         <button className="btn btn--big" disabled={busy || (mode === 'signup' && !consent)}>
           {busy ? '…' : mode === 'signup' && challenge ? t('Start for free') : mode === 'signup' ? t('Create account') : mode === 'reset' ? t('Send reset link') : t('Log in')}
         </button>
@@ -143,6 +150,27 @@ export default function Auth() {
       )}
       <LegalLinks />
     </div>
+  );
+}
+
+/** Sends the confirmation link again. 60 seconds between two emails (the mail server refuses faster). */
+function Resend({ email }: { email: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const [error, setError] = useState('');
+  const send = async () => {
+    setState('busy'); setError('');
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: WEB_URL } });
+    if (error) { setState('idle'); return setError(/seconds|rate/i.test(error.message) ? t('Wait a minute before you ask for another email.') : error.message); }
+    setState('sent');
+    window.setTimeout(() => setState('idle'), 60_000);
+  };
+  return (
+    <>
+      <button type="button" className="btn btn--ghost" disabled={state !== 'idle' || !email.includes('@')} onClick={send}>
+        {state === 'sent' ? t('✓ Sent. Check your inbox and spam.') : !email.includes('@') ? t('Write your email to get a new link') : t('Send the confirmation email again')}
+      </button>
+      {error && <p className="error">{error}</p>}
+    </>
   );
 }
 

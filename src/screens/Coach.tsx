@@ -13,12 +13,12 @@ import type { DayEntry, WeekReview } from '../lib/types';
 import { BrandLogo, Card, TextField } from '../ui';
 import { CUSTOMER_PATH } from '../lib/existingCustomer';
 import CoachWorkouts from './CoachWorkouts';
-import CoachWaitlist from './CoachWaitlist';
 import Team from './Team';
 import Health from './Health';
 import { CoachUniverse } from './Universe';
 
-type ClientRow = {
+type SignupStatus = { id: string; confirmed: boolean; logged_in: boolean; day0: boolean };
+type ClientRow = Partial<SignupStatus> & {
   id: string;
   name: string;
   plan: Tier;
@@ -59,13 +59,28 @@ const flags = (c: ClientRow) => {
 export default function Coach() {
   const [clients, setClients] = useState<ClientRow[] | null>(null);
   const [open, setOpen] = useState<ClientRow | null>(null);
-  const [tab, setTab] = useState<'clients' | 'team' | 'workouts' | 'universe' | 'events' | 'waitlist' | 'health'>(() => (new URLSearchParams(location.search).has('strava') ? 'health' : 'clients'));
+  const [tab, setTab] = useState<'clients' | 'team' | 'workouts' | 'universe' | 'events' | 'health'>(() => (new URLSearchParams(location.search).has('strava') ? 'health' : 'clients'));
   const { userId, setCoachView } = useStore();
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from('coach_client_overview').select('*');
-    setClients((data as ClientRow[]) ?? []);
+    const [{ data, error }, { data: status }] = await Promise.all([
+      supabase.from('coach_client_overview').select('*'),
+      supabase.rpc('coach_signup_status'),
+    ]);
+    setFailed(!!error);
+    if (error) return; // keep showing the last list instead of an empty one
+    const by = new Map(((status ?? []) as SignupStatus[]).map((s) => [s.id, s]));
+    setClients(((data as ClientRow[]) ?? []).map((c) => ({ ...c, ...by.get(c.id) })));
   }, []);
+
+  // the phone's back gesture closes the client instead of leaving the app
+  useEffect(() => {
+    const onPop = () => { setOpen(null); load(); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [load]);
+  const openClient = (c: ClientRow) => { history.pushState({ client: c.id }, ''); setOpen(c); window.scrollTo({ top: 0 }); };
 
   useEffect(() => {
     load();
@@ -79,7 +94,7 @@ export default function Coach() {
     };
   }, [load]);
 
-  if (open) return <main className="app"><ClientDetail client={open} onBack={() => { setOpen(null); load(); }} /></main>;
+  if (open) return <main className="app"><ClientDetail client={open} onBack={() => history.back()} /></main>;
 
   const sorted = [...(clients ?? [])].sort((a, b) => Number(!!pendingRequest(b)) - Number(!!pendingRequest(a)) || b.unread - a.unread || flags(b).length - flags(a).length || a.name.localeCompare(b.name));
   const active = sorted.filter((c) => c.plan_status === 'active' || c.plan_status === 'trialing');
@@ -89,7 +104,8 @@ export default function Coach() {
   const waiting = sorted.filter((c) => !isMember(c) && c.access_requested_at);
   const challengers = sorted.filter((c) => !isMember(c) && !c.access_requested_at && c.challenge_start);
   const unpaid = sorted.filter((c) => !isMember(c) && !c.access_requested_at && !c.challenge_start);
-  const needAttention = sorted.filter((c) => flags(c).length || c.unread || pendingRequest(c) || (c.access_requested_at && !['active', 'trialing', 'past_due'].includes(c.plan_status)));
+  // members who slip, and anyone waiting for an answer. People who only looked around are not your problem today.
+  const needAttention = sorted.filter((c) => (isMember(c) && flags(c).length) || c.unread || pendingRequest(c) || (c.access_requested_at && !isMember(c)));
 
   return (
     <main className="app">
@@ -106,16 +122,15 @@ export default function Coach() {
             <div><strong>{sorted.reduce((n, c) => n + c.unread, 0)}</strong><span>{t("unread")}</span></div>
           </div>
           <div className="coach-open">
-            <button className="btn btn--invert" onClick={() => setCoachView('private')}>{t('Open my own app')}</button>
+            <button className="btn btn--invert" onClick={() => setCoachView('private')}>{t('My own app')}</button>
             <button className="btn btn--invert" onClick={() => setCoachView('accountable')}>{t('See as Basic')}</button>
           </div>
-          <div className="segmented">
+          <div className="segmented segmented--tabs">
             <button className={tab === 'clients' ? 'is-on' : ''} onClick={() => setTab('clients')}>{t('Clients')}</button>
             <button className={tab === 'team' ? 'is-on' : ''} onClick={() => setTab('team')}>{t('Team')}</button>
             <button className={tab === 'workouts' ? 'is-on' : ''} onClick={() => setTab('workouts')}>{t('Workouts')}</button>
             <button className={tab === 'universe' ? 'is-on' : ''} onClick={() => setTab('universe')}>{t('Universe')}</button>
             <button className={tab === 'events' ? 'is-on' : ''} onClick={() => setTab('events')}>{t('Events')}</button>
-            <button className={tab === 'waitlist' ? 'is-on' : ''} onClick={() => setTab('waitlist')}>{t('Waitlist')}</button>
             <button className={tab === 'health' ? 'is-on' : ''} onClick={() => setTab('health')}>{t('My health')}</button>
           </div>
         </header>
@@ -124,8 +139,6 @@ export default function Coach() {
           <Team />
         ) : tab === 'health' ? (
           <Health userId={userId} />
-        ) : tab === 'waitlist' ? (
-          <CoachWaitlist />
         ) : tab === 'workouts' ? (
           <CoachWorkouts />
         ) : tab === 'universe' ? (
@@ -138,7 +151,7 @@ export default function Coach() {
           <p className="empty">{t("No clients yet. When clients sign up in the app they appear here.")}</p>
         ) : (
           <>
-            <CustomerLink />
+            {failed && <p className="error">{t('Could not update the list. Check your connection.')}</p>}
             <ChallengeStats rows={sorted} isMember={isMember} />
             {[
               { title: t('Existing customers: activate'), hint: t('Came via your customer link. Open them and choose their plan under “Plan”: they get access right away, without paying in the app.'), rows: waiting },
@@ -149,10 +162,10 @@ export default function Coach() {
               <Card key={g.title} title={g.title} hint={g.hint}>
                 <div className="list">
                   {g.rows.map((c) => {
-                    const f = flags(c);
                     const paying = isMember(c);
+                    const f = paying ? flags(c) : c.confirmed === false ? [t('Has not confirmed the email: cannot log in')] : [];
                     return (
-                      <button key={c.id} className="list__item client-row" onClick={() => setOpen(c)}>
+                      <button key={c.id} className="list__item client-row" onClick={() => openClient(c)}>
                         <span>
                           <strong>
                             {c.name || t('Unnamed')} {c.unread > 0 && <span className="badge">{c.unread}</span>}
@@ -161,7 +174,7 @@ export default function Coach() {
                             {paying
                               ? `${planById(c.plan).name} · ${t('{n}/7 check-ins', { n: c.checkins_7d })}`
                               : c.challenge_start && !c.access_requested_at
-                              ? `${challengeDay(c.challenge_start) < 1 ? t('Starts {date}', { date: c.challenge_start }) : t('Day {n} of 30', { n: Math.min(30, challengeDay(c.challenge_start)) })} · ${t('{n} days done', { n: c.challenge_done })}${c.marketing_consent_at ? ' · ✉️' : ''}`
+                              ? `${challengeDay(c.challenge_start) < 1 ? t('Starts {date}', { date: c.challenge_start }) : t('Day {n} of 30', { n: Math.min(30, challengeDay(c.challenge_start)) })} · ${t('{n} days done', { n: c.challenge_done })}${c.day0 ? ` · ${t('Day 0 ✓')}` : ''}${c.marketing_consent_at ? ' · ✉️' : ''}`
                               : `${c.access_requested_at ? t('Existing customer') : t('No plan')} · ${t('signed up')} ${c.created_at.slice(0, 10)}`}
                             {c.mood_7d !== null && ` · ${t('mood')} ${c.mood_7d}`}
                             {c.rating_7d !== null && ` · ${t('day')} ${c.rating_7d}/10`}
@@ -176,6 +189,7 @@ export default function Coach() {
                 </div>
               </Card>
             ))}
+            <CustomerLink />
           </>
         )}
       </div>
@@ -203,6 +217,23 @@ function CustomerLink() {
         <button className="btn btn--ghost" onClick={copy}>{copied ? t('Copied ✓') : t('Copy link')}</button>
       </div>
     </Card>
+  );
+}
+
+/** They never tapped the link in the first email, so they cannot log in. The coach can send it again. */
+function ResendConfirmation({ email }: { email: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const send = async () => {
+    setState('busy');
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: 'https://app.patricksimiglai.com' } });
+    setState(error ? 'idle' : 'sent');
+    if (error) alert(error.message);
+  };
+  return (
+    <section className="card">
+      <p className="flag">⚠ {t('Has not confirmed the email: cannot log in')}</p>
+      <button className="btn btn--ghost" disabled={state !== 'idle'} onClick={send}>{state === 'sent' ? t('✓ Sent') : t('Send the confirmation email again')}</button>
+    </section>
   );
 }
 
@@ -268,6 +299,7 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
           {planById(profile?.plan ?? client.plan).name} · {t(profile?.plan_status ?? client.plan_status)} · {t('client since')} {client.created_at.slice(0, 10)}
         </p>
         {email && <p><a href={`mailto:${email}`}>{email}</a></p>}
+        {client.confirmed === false && email && <ResendConfirmation email={email} />}
       </header>
 
       <Card title={t('Personal video message')}>
@@ -375,7 +407,7 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
       <Card title={t("Plan")} hint={t("Changed automatically by Stripe payments. Use this to give a plan for free (e.g. Private Advisory clients).")}>
         <div className="chips">
           {PLANS.map((p) => (
-            <button key={p.id} className={`chip${profile?.plan === p.id && profile.plan_status === 'active' ? ' is-on' : ''}`} onClick={() => setPlan(p.id, 'active')}>
+            <button key={p.id} className={`chip${profile?.plan === p.id && profile.plan_status === 'active' ? ' is-on' : ''}`} onClick={() => confirm(t('Give {name} {plan} without payment?', { name: client.name || t('this client'), plan: p.name })) && setPlan(p.id, 'active')}>
               {p.name}
             </button>
           ))}

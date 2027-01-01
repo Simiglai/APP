@@ -1,5 +1,5 @@
 import { t as tr } from './i18n';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { StoreProvider, useStore } from './lib/store';
 import { OPENED_INVITE, supabase } from './lib/supabase';
@@ -7,25 +7,31 @@ import { CAN_BUY, IS_NATIVE, useBackButton } from './lib/native';
 import NoMembership from './screens/NoMembership';
 import { CUSTOMER_PATH, isExistingCustomer, rememberExistingCustomer } from './lib/existingCustomer';
 import Auth, { NewPassword } from './screens/Auth';
-import Legal, { PRIVACY_PATH, TERMS_PATH } from './screens/Legal';
-import { WAITLIST_PATH } from './screens/Waitlist';
-import Coach from './screens/Coach';
-import Onboarding from './screens/Onboarding';
+import { PRIVACY_PATH, TERMS_PATH } from './lib/paths';
 import Today from './screens/Today';
-import Goals from './screens/Goals';
-import Train from './screens/Train';
-import Mind from './screens/Mind';
-import Future from './screens/Future';
 import Challenge from './screens/Challenge';
+import { ErrorBoundary } from './ui';
 import { CHALLENGE_PATH, cameForChallenge, rememberChallenge } from './lib/challenge';
-import Partner from './screens/Partner';
-import Me from './screens/Me';
-import WeeklyReview from './screens/WeeklyReview';
-import Membership from './screens/Membership';
 import { IconHealth, IconMe, IconPartner, IconTeam, IconToday, IconTrain } from './icons';
-import Health from './screens/Health';
-import Team from './screens/Team';
-import Universe from './screens/Universe';
+
+// The first screen ships with the app; the rest is fetched when the phone is idle, so the app opens fast and tabs still switch at once.
+const LATER = {
+  train: () => import('./screens/Train'),
+  team: () => import('./screens/Team'),
+  me: () => import('./screens/Me'),
+  universe: () => import('./screens/Universe'),
+  health: () => import('./screens/Health'),
+  partner: () => import('./screens/Partner'),
+  membership: () => import('./screens/Membership'),
+  mind: () => import('./screens/Mind'),
+  future: () => import('./screens/Future'),
+  goals: () => import('./screens/Goals'),
+  week: () => import('./screens/WeeklyReview'),
+};
+const Train = lazy(LATER.train), Team = lazy(LATER.team), Me = lazy(LATER.me), Universe = lazy(LATER.universe), Health = lazy(LATER.health), Partner = lazy(LATER.partner);
+const Membership = lazy(LATER.membership), Mind = lazy(LATER.mind), Future = lazy(LATER.future), Goals = lazy(LATER.goals), WeeklyReview = lazy(LATER.week);
+const Legal = lazy(() => import('./screens/Legal')), Coach = lazy(() => import('./screens/Coach')), Onboarding = lazy(() => import('./screens/Onboarding'));
+const Loading = () => <div className="splash"><div className="spinner" aria-label={tr('Loading')} /></div>;
 
 /** Challenge participants: Unbreakable in place of Health and Coach (AI and your time are what they buy). */
 const TRIAL_TABS = [
@@ -48,12 +54,29 @@ type Screen = (typeof TABS)[number]['id'] | (typeof TRIAL_TABS)[number]['id'] | 
 const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me', challenge: 'today', universe: 'train' };
 
 function Shell() {
-  const { state, activeTier, trial, userId, coachView, setCoachView } = useStore();
+  const { state, activeTier, trial, userId, coachView, setCoachView, syncStatus } = useStore();
   const [screen, setScreen] = useState<Screen>(() => {
     const q = new URLSearchParams(location.search);
-    return q.has('checkout') ? 'membership' : q.has('strava') ? 'health' : 'today';
+    // in the challenge the day's task is what people came for
+    return q.has('checkout') ? 'membership' : q.has('strava') ? 'health' : trial ? 'challenge' : 'today';
   });
   const [back, setBack] = useState<Screen>('me');
+  // the phone's back gesture goes to the previous screen instead of leaving the app
+  useEffect(() => {
+    if (IS_NATIVE) return;
+    const first = { screen, back };
+    history.replaceState(first, '');
+    const onPop = (e: PopStateEvent) => {
+      const to = (e.state?.screen ? e.state : first) as typeof first;
+      setScreen(to.screen);
+      setBack(to.back);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', onPop);
+    const warm = window.setTimeout(() => Object.values(LATER).forEach((load) => load().catch(() => undefined)), 2500);
+    return () => { window.removeEventListener('popstate', onPop); window.clearTimeout(warm); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [plans, setPlans] = useState(false);
   // Android back button: sub-screen → its tab, other tabs → Today, Today → leave the app
   useBackButton(() => {
@@ -103,7 +126,9 @@ function Shell() {
 
   if (trial && (screen === 'health' || screen === 'partner')) setScreen('today');
   const go = (s: Screen) => {
-    if (PARENT[s] && !(trial && s === 'challenge')) setBack((trial ? TRIAL_TABS : TABS).some((t) => t.id === screen) ? screen : 'me');
+    const from = PARENT[s] && !(trial && s === 'challenge') ? ((trial ? TRIAL_TABS : TABS).some((t) => t.id === screen) ? screen : 'me') : back;
+    setBack(from);
+    if (!IS_NATIVE && s !== screen) history.pushState({ screen: s, back: from }, '');
     setScreen(s);
     window.scrollTo({ top: 0 });
   };
@@ -120,7 +145,9 @@ function Shell() {
           <button className={coachView === 'accountable' ? 'is-on' : ''} onClick={() => setCoachView('accountable')}>{tr('See as Basic')}</button>
         </div>
       )}
+      {syncStatus === 'offline' && <p className="offline" role="status">{tr('No connection. What you write is kept on your phone and sent when you are back online.')}</p>}
       <main className="app">
+       <ErrorBoundary key={screen}><Suspense fallback={<Loading />}>
         {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onUniverse={() => go('universe')} onChallenge={() => go('challenge')} />}
         {screen === 'train' && <Train onUpgrade={upgrade} onUniverse={() => go('universe')} />}
         {screen === 'universe' && <Universe onBack={() => go(back)} onUpgrade={upgrade} onGo={go} />}
@@ -147,10 +174,11 @@ function Shell() {
         {screen === 'goals' && <Goals onBack={() => go(back)} />}
         {screen === 'week' && <WeeklyReview onBack={() => go(back)} />}
         {screen === 'membership' && <Membership onBack={() => go(back)} />}
+       </Suspense></ErrorBoundary>
       </main>
       <nav className="tabbar">
         {(trial ? TRIAL_TABS : TABS).map((t) => (
-          <button key={t.id} className={activeTab === t.id ? 'is-on' : ''} onClick={() => go(t.id)}>
+          <button key={t.id} className={activeTab === t.id ? 'is-on' : ''} aria-current={activeTab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <t.Icon />
             {tr(t.label)}
           </button>
@@ -161,6 +189,10 @@ function Shell() {
 }
 
 export default function App() {
+  return <ErrorBoundary><Suspense fallback={<Loading />}><Root /></Suspense></ErrorBoundary>;
+}
+
+function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [recovering, setRecovering] = useState(false);
   // opened an invitation from the coach: choose a password and accept the terms first
@@ -179,7 +211,7 @@ export default function App() {
   if (location.pathname === PRIVACY_PATH) return <Legal page="privacy" />;
   if (location.pathname === TERMS_PATH) return <Legal page="terms" />;
   // The waitlist is closed: old /venteliste links go straight to sign-up.
-  if (location.pathname === WAITLIST_PATH) history.replaceState(null, '', '/');
+  if (location.pathname === '/venteliste') history.replaceState(null, '', '/');
   if (location.pathname === CHALLENGE_PATH) {
     // public challenge link: sign-up shows the free Unbreakable 30 version
     rememberChallenge();
@@ -190,7 +222,7 @@ export default function App() {
     rememberExistingCustomer();
     history.replaceState(null, '', '/');
   }
-  if (session === undefined) return <div className="splash"><div className="spinner" aria-label="Loading" /></div>;
+  if (session === undefined) return <Loading />;
   if (!session) return <main className="app"><Auth /></main>;
   if (inviting) return <main className="app"><NewPassword invite onDone={() => setInviting(false)} /></main>;
   if (recovering) return <main className="app"><NewPassword onDone={() => setRecovering(false)} /></main>;

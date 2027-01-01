@@ -8,11 +8,11 @@ import { daySummary, useStore } from '../lib/store';
 import { addDays, prettyDate, todayKey, weekdayIndex } from '../lib/dates';
 import { dailyPrompt, dailyQuestions, dailyQuote, disciplineIdeas, socialIntents } from '../lib/motivation';
 import type { DayEntry, Meals } from '../lib/types';
-import { BrandLogo, Card, CheckRow, Scale, TextField } from '../ui';
+import { BrandLogo, Card, CheckRow, Fold, Scale, TextField } from '../ui';
 import { hasFeature } from '../lib/plans';
 import { TodayWorkout } from './Library';
-import { UniverseTeaser } from './Universe';
-import { TRAININGPEAKS_URL } from './Train';
+import { UniverseTeaser } from './UniverseTeaser';
+import { TRAININGPEAKS_URL } from '../lib/paths';
 
 const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
 const ENERGY = ['🪫', '😴', '⚡', '⚡⚡', '🔥'];
@@ -24,7 +24,7 @@ const MEAL_LABELS: [keyof Meals, string][] = [
 ];
 
 export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { onShare: () => void; onWeekly: () => void; onUniverse: () => void; onChallenge?: () => void }) {
-  const { state, getDay, updateDay, streak, sendMessage, activeTier, userId } = useStore();
+  const { state, getDay, updateDay, streak, sendMessage, activeTier, trial, userId } = useStore();
   const [date, setDate] = useState(todayKey());
   const d = getDay(date);
   const set = (patch: Partial<DayEntry>) => updateDay(date, patch);
@@ -65,6 +65,42 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
     return h < 12 ? t("Good morning") : h < 18 ? t("Good afternoon") : t("Good evening");
   })();
 
+  // from 6 pm today's page opens on closing the day, not on planning it
+  const evening = isToday && new Date().getHours() >= 18;
+  const eveningCard = (
+      <Fold key={`evening-${date}-${evening}`} id={evening ? 'evening-late' : 'evening'} title={t("Evening review")} hint={t("Close the loop. Be honest, not harsh.")} filled={!!d.eveningDoneAt} startOpen={evening || !isToday}>
+        <TextField multiline label={t("Wins today")} value={d.wins} onChange={(wins) => set({ wins })} placeholder={t("What went well? What am I proud of?")} />
+        <TextField multiline label={t("Lesson learned")} value={d.lesson} onChange={(lesson) => set({ lesson })} placeholder={t("What would I do differently?")} />
+        <label className="field">
+          <span className="field__label">{t('Actual social media time (minutes)')}{d.socialLimit != null ? ` — ${t('limit')} ${d.socialLimit}` : ''}</span>
+          <input
+            className="input"
+            type="number"
+            min={0}
+            step={5}
+            inputMode="numeric"
+            value={d.socialActual ?? ''}
+            placeholder={t("Check your screen-time settings")}
+            onChange={(e) => set({ socialActual: e.target.value === '' ? null : Number(e.target.value) })}
+          />
+          {d.socialLimit != null && d.socialActual != null && (
+            <span className={`small ${d.socialActual <= d.socialLimit ? 'ok-text' : 'danger'}`}>
+              {d.socialActual <= d.socialLimit ? t('✓ Within your limit') : t('{n} min over — what triggered it?', { n: d.socialActual - d.socialLimit })}
+            </span>
+          )}
+        </label>
+        <div className="field">
+          <span className="field__label">{t("Rate your day")}</span>
+          <Scale value={d.rating} onChange={(rating) => set({ rating })} max={10} />
+        </div>
+        {!d.eveningDoneAt ? (
+          <button className="btn" disabled={d.rating == null} onClick={() => set({ eveningDoneAt: new Date().toISOString() })}>{t("Complete my day")}</button>
+        ) : (
+          <p className="done-banner">{t("🌙 Day closed. Rest well.")}</p>
+        )}
+      </Fold>
+  );
+
   return (
     <div className="stack">
       <header className="hero">
@@ -85,18 +121,6 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
         </div>
       </header>
 
-      <section className="card card--photo" style={{ backgroundImage: `url(${dayPhoto.src})`, backgroundPosition: dayPhoto.pos ?? 'center' }}>
-        <blockquote className="quote">
-          “{quote.text}”
-          <cite>— {quote.by}</cite>
-        </blockquote>
-        {state.profile.identity && (
-          <p className="identity-reminder"><span>{t("Remember who you are:")}</span> {state.profile.identity}</p>
-        )}
-        <p className="prompt">💭 {dailyPrompt(date)}</p>
-      </section>
-
-      {isToday && <MyGreetings userId={userId} />}
       {isToday && onChallenge && (() => {
         const start = state.profile.challengeStart;
         const n = start ? challengeDay(start) : 0;
@@ -112,8 +136,19 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
           </button>
         );
       })()}
+      {isToday && <MyGreetings userId={userId} />}
+      {evening && eveningCard}
 
-      {isToday && <UniverseTeaser onOpen={onUniverse} />}
+      <section className="card card--photo" style={{ backgroundImage: `url(${dayPhoto.src})`, backgroundPosition: dayPhoto.pos ?? 'center' }}>
+        <blockquote className="quote">
+          “{quote.text}”
+          <cite>— {quote.by}</cite>
+        </blockquote>
+        {state.profile.identity && (
+          <p className="identity-reminder"><span>{t("Remember who you are:")}</span> {state.profile.identity}</p>
+        )}
+        <p className="prompt">💭 {dailyPrompt(date)}</p>
+      </section>
 
       {isSunday && isToday && (
         <Card title={t("It’s Sunday — weekly review")} icon="📅" hint={t("10 minutes to look back, learn, and set next week’s focus.")}>
@@ -146,7 +181,7 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
         </label>
       </Card>
 
-      <Card title={t("Today’s challenge questions")} icon="❓" hint={t("Answer honestly. Your coach will ask.")}>
+      <Fold id="questions" title={t("Today’s challenge questions")} hint={trial ? t("Answer honestly. It’s for you.") : t("Answer honestly. Your coach will ask.")} filled={questions.every((q) => !!d.answers[q.text]?.trim())} startOpen>
         {questions.map((q) => (
           <label key={q.text} className="field question">
             <span className={`tag tag--${q.kind.toLowerCase()}`}>{t(q.kind)}</span>
@@ -160,9 +195,9 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
             />
           </label>
         ))}
-      </Card>
+      </Fold>
 
-      <Card title={t("Be the person who inspires you")} icon="🪞" hint={state.profile.becoming ? t('You are becoming: {becoming}', { becoming: state.profile.becoming }) : t('Act like the person you are becoming.')}>
+      <Fold id="identity" title={t("Be the person who inspires you")} hint={state.profile.becoming ? t('You are becoming: {becoming}', { becoming: state.profile.becoming }) : t('Act like the person you are becoming.')} filled={!!d.futureSelf.trim() || d.identityActions.some((x) => x.text)}>
         <TextField
           multiline
           label={t("What would that person do today?")}
@@ -183,13 +218,13 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
             />
           ))}
         </div>
-      </Card>
+      </Fold>
 
-      <Card title={t("Purpose for today")} icon="🎯" hint={t("Why does today matter?")}>
+      <Fold id="purpose" title={t("Purpose for today")} hint={t("Why does today matter?")} filled={!!d.purpose.trim()}>
         <TextField multiline value={d.purpose} onChange={(purpose) => set({ purpose })} placeholder={t("Today I show up as a leader for my family and my team.")} />
-      </Card>
+      </Fold>
 
-      <Card title={t("Top 3 goals for today")} icon="🏆" hint={t("If only these get done, it was a great day.")}>
+      <Fold id="top3" title={t("Top 3 goals for today")} hint={t("If only these get done, it was a great day.")} filled={d.top3.some((x) => x.text)} startOpen>
         {d.top3.map((item, i) => (
           <CheckRow
             key={i}
@@ -200,9 +235,9 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
             onText={(text) => setList('top3', i, { text })}
           />
         ))}
-      </Card>
+      </Fold>
 
-      <Card title={t("5 things that make me happy")} icon="😊" hint={t("Gratitude rewires your focus.")}>
+      <Fold id="happy" title={t("5 things that make me happy")} hint={t("Gratitude rewires your focus.")} filled={d.happy.some(Boolean)}>
         <ol className="numbered">
           {d.happy.map((h, i) => (
             <li key={i}>
@@ -215,9 +250,9 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
             </li>
           ))}
         </ol>
-      </Card>
+      </Fold>
 
-      <Card title={t("1 discipline challenge")} icon="🔥" hint={t("One thing today that will test your discipline.")}>
+      <Fold id="discipline" title={t("1 discipline challenge")} hint={t("One thing today that will test your discipline.")} filled={!!d.discipline.text} startOpen>
         <CheckRow
           done={d.discipline.done}
           text={d.discipline.text}
@@ -232,9 +267,9 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
             ))}
           </div>
         )}
-      </Card>
+      </Fold>
 
-      <Card title={t("Fuel plan")} icon="🥗" hint={t("Decide what you eat before hunger decides for you.")}>
+      <Fold id="fuel" title={t("Fuel plan")} hint={t("Decide what you eat before hunger decides for you.")} filled={Object.values(d.meals).some(Boolean) || d.water > 0}>
         {MEAL_LABELS.map(([k, label]) => (
           <TextField key={k} label={t(label)} value={d.meals[k]} onChange={(v) => set({ meals: { ...d.meals, [k]: v } })} placeholder={t({ breakfast: t("Eggs, oats, berries"), lunch: t("Chicken, rice, greens"), dinner: t("Salmon, potatoes, veggies"), snacks: t("Greek yogurt, nuts") }[k])} />
         ))}
@@ -246,9 +281,9 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
             ))}
           </div>
         </div>
-      </Card>
+      </Fold>
 
-      <Card title={t("Training")} icon="💪" hint={t('What will you do for your body today?')}>
+      <Fold id="training" title={t("Training")} hint={t('What will you do for your body today?')} filled={d.training.done} startOpen>
         {hasPrograms && (
           <a className="btn btn--ghost" href={TRAININGPEAKS_URL} target="_blank" rel="noopener">{t('See today’s session in TrainingPeaks ↗')}</a>
         )}
@@ -261,9 +296,9 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
           onText={(text) => set({ training: { ...d.training, text } })}
         />
         <TextField value={d.training.notes} onChange={(notes) => set({ training: { ...d.training, notes } })} placeholder={t("Notes: weights, distance, how it felt…")} />
-      </Card>
+      </Fold>
 
-      <Card title={t("Socials")} icon="🤝" hint={t("Real connection in, mindless scrolling out.")}>
+      <Fold id="socials" title={t("Socials")} hint={t("Real connection in, mindless scrolling out.")} filled={!!d.connect.text || d.socialLimit != null}>
         <div className="field">
           <span className="field__label">{t("Who will I connect with today?")}</span>
           <CheckRow
@@ -298,7 +333,7 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
             </div>
           )}
         </div>
-      </Card>
+      </Fold>
 
       {!d.morningDoneAt ? (
         <button className="btn btn--big" onClick={completeMorning}>{t("Lock in my day ✓")}</button>
@@ -306,41 +341,14 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
         <p className="done-banner">{isToday ? t('✓ Day planned — now go execute.') : t('✓ Day planned.')}</p>
       )}
 
-      <Card title={t("Evening review")} icon="🌙" hint={t("Close the loop. Be honest, not harsh.")}>
-        <TextField multiline label={t("Wins today")} value={d.wins} onChange={(wins) => set({ wins })} placeholder={t("What went well? What am I proud of?")} />
-        <TextField multiline label={t("Lesson learned")} value={d.lesson} onChange={(lesson) => set({ lesson })} placeholder={t("What would I do differently?")} />
-        <label className="field">
-          <span className="field__label">{t('Actual social media time (minutes)')}{d.socialLimit != null ? ` — ${t('limit')} ${d.socialLimit}` : ''}</span>
-          <input
-            className="input"
-            type="number"
-            min={0}
-            step={5}
-            inputMode="numeric"
-            value={d.socialActual ?? ''}
-            placeholder={t("Check your screen-time settings")}
-            onChange={(e) => set({ socialActual: e.target.value === '' ? null : Number(e.target.value) })}
-          />
-          {d.socialLimit != null && d.socialActual != null && (
-            <span className={`small ${d.socialActual <= d.socialLimit ? 'ok-text' : 'danger'}`}>
-              {d.socialActual <= d.socialLimit ? t('✓ Within your limit') : t('{n} min over — what triggered it?', { n: d.socialActual - d.socialLimit })}
-            </span>
-          )}
-        </label>
-        <div className="field">
-          <span className="field__label">{t("Rate your day")}</span>
-          <Scale value={d.rating} onChange={(rating) => set({ rating })} max={10} />
-        </div>
-        {!d.eveningDoneAt ? (
-          <button className="btn" disabled={d.rating == null} onClick={() => set({ eveningDoneAt: new Date().toISOString() })}>{t("Complete my day")}</button>
-        ) : (
-          <p className="done-banner">{t("🌙 Day closed. Rest well.")}</p>
-        )}
-      </Card>
-
-      <button className="btn btn--ghost" onClick={shareToPartner}>
-        {t('Send check-in to {coach} →', { coach: state.profile.partnerName })}
-      </button>
+      {!evening && eveningCard}
+      {/* challenge participants have no chat, so there is nowhere to send it */}
+      {!trial && (
+        <button className="btn btn--ghost" onClick={shareToPartner}>
+          {t('Send check-in to {coach} →', { coach: state.profile.partnerName })}
+        </button>
+      )}
+      {isToday && <UniverseTeaser onOpen={onUniverse} />}
     </div>
   );
 }
