@@ -64,6 +64,24 @@ function offer(lang: 'da' | 'en', n: number, done: number) {
    <a href="${APP}" style="color:#1f8a4c;font-weight:700">${da ? 'Fortsæt i Basis →' : 'Continue in Basic →'}</a></div>`;
 }
 
+/** The January team's daily thread in Team, posted as the coach and pinned (yesterday's is unpinned). Once per day. */
+async function dailyThread() {
+  const { data: cohort } = await admin.rpc('challenge_cohort_start');
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+  const n = Math.round((Date.parse(today) - Date.parse(String(cohort))) / 86_400_000) + 1;
+  if (!(n >= 1 && n <= CHALLENGE_LENGTH)) return;
+  const { data: coach } = await admin.from('profiles').select('id').eq('role', 'coach').order('created_at').limit(1).single();
+  if (!coach) return;
+  const day = CHALLENGE.da[n - 1];
+  const { data: made, error } = await admin.from('activities').insert({
+    user_id: coach.id, kind: 'post', auto: true, topic: 'unbreakable', sport: 'other', day: today, shared: true, pinned: true,
+    title: `Dag ${n} · ${day.title}`.slice(0, 120),
+    note: `${day.task}\n\n🌙 ${day.evening}\n\nSkriv dit svar herunder, og hep på de andre 👇`.slice(0, 1000),
+  }).select('id').single();
+  if (error || !made) return; // already made today
+  await admin.from('activities').update({ pinned: false }).eq('auto', true).eq('topic', 'unbreakable').neq('id', made.id);
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' } });
@@ -111,6 +129,8 @@ Deno.serve(async (req) => {
   const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
   const isAdmin = !!bearer && [Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), ...secretKeys].includes(bearer);
   const only = isAdmin ? url.searchParams.get('test') : null;
+
+  if (!only) await dailyThread();
 
   const { data: due, error } = only ? { data: [{ id: '00000000-0000-0000-0000-000000000000', name: 'Patrick', language: 'da', day: Number(url.searchParams.get('day') ?? 1), email: only }], error: null }
     : await admin.rpc('challenge_mail_due');

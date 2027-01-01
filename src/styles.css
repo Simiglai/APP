@@ -592,3 +592,11 @@ a.brandbar img { height: 26px; }
 .greeting { gap: 10px; }
 .greeting.is-new { border: 2px solid var(--navy); }
 .greeting__title { margin: 0; font-weight: 700; color: var(--heading); display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+
+.team__topics { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+.team__topics .chip { white-space: nowrap; }
+.activity__tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag--coach { background: var(--navy); color: #fff; }
+.tag--topic { background: var(--surface-2); color: var(--heading); }
+.activity--pinned { border: 2px solid var(--navy); }
+.activity--coach .activity__note { white-space: pre-line; }

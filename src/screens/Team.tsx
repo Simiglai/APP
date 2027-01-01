@@ -16,7 +16,18 @@ type Sport = 'run' | 'bike' | 'swim' | 'strength' | 'mobility' | 'walk' | 'other
 type Activity = {
   id: string; user_id: string; name: string; kind: 'workout' | 'streak' | 'post'; sport: Sport | null; title: string; note: string;
   minutes: number | null; distance_km: number | null; day: string; created_at: string; kudos: number; kudoed: boolean; comments: number; mine: boolean;
+  topic: Topic | null; pinned: boolean; from_coach: boolean;
 };
+
+export type Topic = 'unbreakable' | 'training' | 'food' | 'mindset' | 'askpatrick';
+export const TOPICS: { id: Topic; label: string }[] = [
+  { id: 'unbreakable', label: '#Unbreakable' },
+  { id: 'training', label: '#Training' },
+  { id: 'food', label: '#Food' },
+  { id: 'mindset', label: '#Mindset' },
+  { id: 'askpatrick', label: '#AskPatrick' },
+];
+const topicLabel = (id: Topic | null) => (id ? t(TOPICS.find((x) => x.id === id)?.label ?? '') : '');
 type Comment = { id: string; user_id: string; name: string; text: string; created_at: string; mine: boolean };
 
 export const SPORTS: { id: Sport; icon: string; label: string }[] = [
@@ -43,6 +54,9 @@ function ago(iso: string) {
 
 export default function Team() {
   const { state } = useStore();
+  const isCoach = state.profile.role === 'coach';
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const [pinned, setPinned] = useState<Activity[]>([]);
   const [sharing, setSharing] = useState<boolean | null>(null);
   const [items, setItems] = useState<Activity[]>([]);
   const [more, setMore] = useState(false);
@@ -52,13 +66,25 @@ export default function Team() {
 
   const load = useCallback(async (before?: string) => {
     setLoading(true);
-    const { data, error } = await supabase.rpc('team_feed', { before: before ?? null, max_rows: PAGE });
+    const [{ data, error }, pins] = await Promise.all([
+      supabase.rpc('team_feed', { before: before ?? null, max_rows: PAGE, topic_filter: topic, pinned_only: false }),
+      before ? Promise.resolve(null) : supabase.rpc('team_feed', { before: null, max_rows: 5, topic_filter: null, pinned_only: true }),
+    ]);
     setLoading(false);
     if (error) return setError(error.message);
-    const rows = (data ?? []) as Activity[];
+    const pinRows = pins ? ((pins.data ?? []) as Activity[]) : null;
+    if (pinRows) setPinned(pinRows);
+    const pinIds = new Set((pinRows ?? pinned).map((x) => x.id));
+    const rows = ((data ?? []) as Activity[]).filter((x) => topic || !pinIds.has(x.id));
     setItems((prev) => (before ? [...prev, ...rows] : rows));
-    setMore(rows.length === PAGE);
-  }, []);
+    setMore((data ?? []).length === PAGE);
+  }, [topic]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pin = async (a: Activity) => {
+    const { error } = await supabase.rpc('coach_pin', { activity: a.id, on_top: !a.pinned });
+    if (error) return setError(error.message);
+    load();
+  };
 
   useEffect(() => {
     load();
@@ -130,17 +156,24 @@ export default function Team() {
         </Card>
       )}
 
+      {!topic && pinned.map((a) => <ActivityCard key={a.id} a={a} onKudo={() => kudo(a)} onDelete={() => remove(a)} onReport={report} onBlock={() => block(a)} onPin={isCoach ? () => pin(a) : undefined} />)}
+
+      <div className="chips team__topics">
+        <button className={`chip${!topic ? ' is-on' : ''}`} onClick={() => setTopic(null)}>{t('All')}</button>
+        {TOPICS.map((x) => <button key={x.id} className={`chip${topic === x.id ? ' is-on' : ''}`} onClick={() => setTopic(x.id)}>{t(x.label)}</button>)}
+      </div>
+
       {composing ? (
-        <Composer onCancel={() => setComposing(false)} onSaved={() => { setComposing(false); load(); }} sharing={!!sharing} />
+        <Composer onCancel={() => setComposing(false)} onSaved={() => { setComposing(false); load(); }} sharing={!!sharing || isCoach} defaultTopic={topic} />
       ) : (
-        <button className="btn" onClick={() => setComposing(true)}>＋ {t('Share an activity')}</button>
+        <button className="btn" onClick={() => setComposing(true)}>＋ {t('Write a post')}</button>
       )}
 
       {error && <p className="error">{error}</p>}
       {!loading && items.length === 0 && (
         <p className="empty">{t('No activity yet. Tick off today’s training, or share a workout, and be the first, {name}!', { name: firstName || '💪' })}</p>
       )}
-      {items.map((a) => <ActivityCard key={a.id} a={a} onKudo={() => kudo(a)} onDelete={() => remove(a)} onReport={report} onBlock={() => block(a)} />)}
+      {items.map((a) => <ActivityCard key={a.id} a={a} onKudo={() => kudo(a)} onDelete={() => remove(a)} onReport={report} onBlock={() => block(a)} onPin={isCoach ? () => pin(a) : undefined} />)}
       {more && <button className="btn btn--ghost" disabled={loading} onClick={() => load(items[items.length - 1]?.created_at)}>{loading ? '…' : t('Show more')}</button>}
 
       {sharing && (
@@ -152,12 +185,12 @@ export default function Team() {
 
 type Report = (activity: string | null, comment: string | null) => void;
 
-function ActivityCard({ a, onKudo, onDelete, onReport, onBlock }: { a: Activity; onKudo: () => void; onDelete: () => void; onReport: Report; onBlock: () => void }) {
+function ActivityCard({ a, onKudo, onDelete, onReport, onBlock, onPin }: { a: Activity; onKudo: () => void; onDelete: () => void; onReport: Report; onBlock: () => void; onPin?: () => void }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [count, setCount] = useState(a.comments);
   const sport = sportOf(a.sport);
-  const icon = a.kind === 'streak' ? '🔥' : sport?.icon ?? '💪';
+  const icon = a.kind === 'streak' ? '🔥' : a.from_coach ? '📣' : a.topic === 'askpatrick' ? '❓' : a.topic && !a.minutes && !a.distance_km ? '💬' : sport?.icon ?? '💪';
   const title =
     a.kind === 'streak'
       ? t('{n} days in a row with a morning check-in!', { n: a.title })
@@ -169,7 +202,16 @@ function ActivityCard({ a, onKudo, onDelete, onReport, onBlock }: { a: Activity;
   ].filter(Boolean);
 
   return (
-    <article className={`card activity${a.kind === 'streak' ? ' activity--streak' : ''}`}>
+    <article className={`card activity${a.kind === 'streak' ? ' activity--streak' : ''}${a.pinned ? ' activity--pinned' : ''}${a.from_coach ? ' activity--coach' : ''}`}>
+      {(a.pinned || a.from_coach || a.topic) && (
+        <div className="activity__tags">
+          {a.pinned && <span className="tag">📌 {t('Pinned')}</span>}
+          {a.from_coach && <span className="tag tag--coach">{t('From {coach}', { coach: COACH_NAME.split(' ')[0] })}</span>}
+          {a.topic && <span className="tag tag--topic">{topicLabel(a.topic)}</span>}
+          {onPin && <button className="btn btn--link small" style={{ marginLeft: 'auto' }} onClick={onPin}>{a.pinned ? t('Unpin') : t('Pin to top')}</button>}
+        </div>
+      )}
+      {!a.pinned && !a.from_coach && !a.topic && onPin && <button className="btn btn--link small" style={{ alignSelf: 'flex-end' }} onClick={onPin}>{t('Pin to top')}</button>}
       <header className="activity__head">
         <span className="activity__avatar" aria-hidden>{(a.name || '?')[0].toUpperCase()}</span>
         <div>
@@ -265,7 +307,9 @@ function Thread({ activity, onCount, onReport }: { activity: Activity; onCount: 
   );
 }
 
-function Composer({ onCancel, onSaved, sharing }: { onCancel: () => void; onSaved: () => void; sharing: boolean }) {
+function Composer({ onCancel, onSaved, sharing, defaultTopic }: { onCancel: () => void; onSaved: () => void; sharing: boolean; defaultTopic: Topic | null }) {
+  const [kind, setKind] = useState<'workout' | 'text'>(defaultTopic && defaultTopic !== 'training' ? 'text' : 'workout');
+  const [topic, setTopic] = useState<Topic | null>(defaultTopic);
   const [sport, setSport] = useState<Sport>('run');
   const [title, setTitle] = useState('');
   const [minutes, setMinutes] = useState('');
@@ -280,28 +324,39 @@ function Composer({ onCancel, onSaved, sharing }: { onCancel: () => void; onSave
     const { data } = await supabase.auth.getUser();
     if (!data.user) return;
     setBusy(true);
-    const { error } = await supabase.from('activities').insert({
-      user_id: data.user.id, kind: 'post', sport, title: title.trim(), note: note.trim(),
-      minutes: num(minutes) ? Math.round(num(minutes)!) : null, distance_km: num(km), day: todayKey(),
-    });
+    const { data: post, error } = await supabase.from('activities').insert({
+      user_id: data.user.id, kind: 'post', sport: kind === 'workout' ? sport : 'other', title: title.trim(), note: note.trim(), topic,
+      minutes: kind === 'workout' && num(minutes) ? Math.round(num(minutes)!) : null, distance_km: kind === 'workout' ? num(km) : null, day: todayKey(),
+    }).select('id').single();
+    // a written post is meant for the team, so it is shared even when automatic training sharing is off
+    const res = !error && kind === 'text' ? await supabase.from('activities').update({ shared: true }).eq('id', post.id) : null;
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error || res?.error) return setError((error ?? res?.error)!.message);
     onSaved();
   };
 
   return (
-    <Card title={t('Share an activity')}>
+    <Card title={t('Write a post')}>
       <form className="stack" onSubmit={save}>
         <div className="chips">
+          <button type="button" className={`chip${kind === 'text' ? ' is-on' : ''}`} onClick={() => setKind('text')}>💬 {t('Post or question')}</button>
+          <button type="button" className={`chip${kind === 'workout' ? ' is-on' : ''}`} onClick={() => setKind('workout')}>💪 {t('Workout')}</button>
+        </div>
+        <div className="chips">
+          {TOPICS.map((x) => (
+            <button type="button" key={x.id} className={`chip${topic === x.id ? ' is-on' : ''}`} onClick={() => setTopic(topic === x.id ? null : x.id)}>{t(x.label)}</button>
+          ))}
+        </div>
+        {kind === 'workout' && <div className="chips">
           {SPORTS.map((s) => (
             <button type="button" key={s.id} className={`chip${sport === s.id ? ' is-on' : ''}`} onClick={() => setSport(s.id)}>{s.icon} {t(s.label)}</button>
           ))}
-        </div>
+        </div>}
         <label className="field">
           <span className="field__label">{t('Title')}</span>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={t('E.g. Morning run by the lake')} />
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required={kind === 'text'} placeholder={kind === 'text' ? (topic === 'askpatrick' ? t('E.g. How do I keep going when I’m tired?') : t('What’s on your mind?')) : t('E.g. Morning run by the lake')} />
         </label>
-        <div className="activity__nums">
+        {kind === 'workout' && <div className="activity__nums">
           <label className="field">
             <span className="field__label">{t('Minutes')}</span>
             <input className="input" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/[^0-9]/g, ''))} />
@@ -310,12 +365,13 @@ function Composer({ onCancel, onSaved, sharing }: { onCancel: () => void; onSave
             <span className="field__label">{t('Distance (km)')}</span>
             <input className="input" inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value.replace(/[^0-9.,]/g, ''))} />
           </label>
-        </div>
+        </div>}
         <label className="field">
-          <span className="field__label">{t('How did it go?')}</span>
+          <span className="field__label">{kind === 'text' ? t('Text') : t('How did it go?')}</span>
           <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
         </label>
-        {!sharing && <p className="muted small" style={{ margin: 0 }}>{t('Sharing is off, so only you can see this. Turn sharing on above to show it to the team.')}</p>}
+        {kind === 'text' && <p className="muted small" style={{ margin: 0 }}>{t('Everyone on the team can see your post and your first name.')}</p>}
+        {kind === 'workout' && !sharing && <p className="muted small" style={{ margin: 0 }}>{t('Sharing is off, so only you can see this. Turn sharing on above to show it to the team.')}</p>}
         {error && <p className="error">{error}</p>}
         <div className="activity__nums">
           <button type="button" className="btn btn--ghost" onClick={onCancel}>{t('Cancel')}</button>
