@@ -600,3 +600,12 @@ a.brandbar img { height: 26px; }
 .tag--topic { background: var(--surface-2); color: var(--heading); }
 .activity--pinned { border: 2px solid var(--navy); }
 .activity--coach .activity__note { white-space: pre-line; }
+
+.challenge__personal { border: 2px solid #e0b252; }
+.challenge__personal h2 { margin: 0; color: var(--heading); font-size: 1.2rem; }
+.challenge__personal.is-done { border-color: var(--ok); }
+.challenge__focus { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.challenge__focus.is-on { border-color: var(--navy); background: var(--surface-2); }
+.challenge__focus > span:first-child { font-size: 1.5rem; }
+.challenge__focus strong, .challenge__focus small { display: block; }
+.challenge__focus small { opacity: 0.75; line-height: 1.35; }

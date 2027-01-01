@@ -1,4 +1,5 @@
 import { SendGreeting } from './Greetings';
+import { CoachPersonal } from './PersonalChallenge';
 import type { Intake } from './Challenge';
 import { challengeDay } from '../lib/challenge';
 import { locale, t } from '../i18n';
@@ -264,6 +265,8 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
       <Card title={t('Personal video message')}>
         <SendGreeting clientId={client.id} name={client.name} />
       </Card>
+
+      {client.challenge_start && <CoachPersonal clientId={client.id} start={client.challenge_start} />}
 
       {intake && (
         <Card title={t('Unbreakable 30 · Day 0')}>

@@ -1,4 +1,5 @@
 import { MyGreetings } from './Greetings';
+import { PersonalChallenge } from './PersonalChallenge';
 import { todayKey } from '../lib/dates';
 import { useCallback, useEffect, useState } from 'react';
 import { t, useLang } from '../i18n';
@@ -53,7 +54,7 @@ function DayZero({ intake, onSaved }: { intake: Intake | null; onSaved: (i: Inta
     <section className="card challenge__zero">
       <p className="future__when">{t('Day 0 · Where you start')}</p>
       <h2>{t('Who are you today, and who do you want to be?')}</h2>
-      <p className="muted">{t('5 minutes, just for you. Be honest: on day 30 you’ll see how far you have come.')}</p>
+      <p className="muted">{t('5 minutes. Only you and {coach} can see it. Be honest: on day 30 you’ll see how far you have come.', { coach: COACH_NAME })}</p>
       <div className="field">
         <span className="field__label">{t('Where are you today? 1 = not good, 10 = really good')}</span>
         {AREAS.map((a) => (
@@ -248,12 +249,12 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
     reload();
   };
 
-  // post the day to the Team feed: an explicit tap, so this one post is shared whatever the default setting is
+  // post the day to the Team feed, never the private answer: an explicit tap, so this one post is shared whatever the default setting is
   const toTeam = async () => {
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
     const { data: post, error } = await supabase.from('activities').insert({
-      user_id: u.user!.id, kind: 'post', sport: 'other', title: `Unbreakable 30 · ${t('Day {n}', { n: sel })}: ${day.title}`.slice(0, 120), note: note.trim().slice(0, 1000), day: todayKey(),
+      user_id: u.user!.id, kind: 'post', sport: 'other', title: `Unbreakable 30 · ${t('Day {n}', { n: sel })}: ${day.title}`.slice(0, 120), note: '', day: todayKey(), topic: 'unbreakable',
     }).select('id').single();
     if (!error && post) await supabase.from('activities').update({ shared: true }).eq('id', post.id);
     setBusy(false);
@@ -341,7 +342,8 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
           </div>
           <label className="field">
             <span className="field__label">🌙 {t('Tonight')}: {day.evening}</span>
-            <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={`${day.question} ${t('(optional)')}`} />
+            <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Write freely (optional)')} />
+            <span className="muted small">🔒 {t('Only you and {coach} can see your answer. It is never shared with the team.', { coach: COACH_NAME })}</span>
           </label>
           <button className={`btn btn--big${isDone ? ' btn--ghost' : ''}`} disabled={busy} onClick={tick}>
             {busy ? '…' : !isDone ? t('Done ✓') : note !== ((done ?? []).find((d) => d.day === sel)?.note ?? '') ? t('Save') : t('Done ✓ · tap to undo')}
@@ -352,6 +354,8 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
           {sel === 7 && isDone && <p className="done-banner">🏅 {t('First week done. Most people stop here. You didn’t.')}</p>}
         </section>
       )}
+
+      {today <= CHALLENGE_LENGTH && <PersonalChallenge userId={userId!} start={start} />}
 
       <section className="card">
         <header className="card__head"><h2>{t('Your 30 days')}</h2><p className="card__hint">{t('Missed a day? Tap it and catch up.')}</p></header>

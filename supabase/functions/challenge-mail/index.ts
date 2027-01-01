@@ -76,7 +76,7 @@ async function dailyThread() {
   const { data: made, error } = await admin.from('activities').insert({
     user_id: coach.id, kind: 'post', auto: true, topic: 'unbreakable', sport: 'other', day: today, shared: true, pinned: true,
     title: `Dag ${n} · ${day.title}`.slice(0, 120),
-    note: `${day.task}\n\n🌙 ${day.evening}\n\nSkriv dit svar herunder, og hep på de andre 👇`.slice(0, 1000),
+    note: `${day.task}\n\n💬 ${day.question}\n\nDel det, du har lyst til, og hep på de andre 👇 Dit svar på aftenens spørgsmål skriver du under Unbreakable. Det ser holdet ikke.`.slice(0, 1000),
   }).select('id').single();
   if (error || !made) return; // already made today
   await admin.from('activities').update({ pinned: false }).eq('auto', true).eq('topic', 'unbreakable').neq('id', made.id);
