@@ -113,7 +113,7 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
         );
       })()}
 
-      {isToday && hasFeature(activeTier, 'universe') && <UniverseTeaser onOpen={onUniverse} />}
+      {isToday && <UniverseTeaser onOpen={onUniverse} />}
 
       {isSunday && isToday && (
         <Card title={t("It’s Sunday — weekly review")} icon="📅" hint={t("10 minutes to look back, learn, and set next week’s focus.")}>

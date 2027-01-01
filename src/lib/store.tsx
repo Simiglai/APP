@@ -154,6 +154,12 @@ const writeCache = (userId: string, c: Cache) => {
   }
 };
 
+export type CoachView = 'private' | 'accountable' | null;
+const VIEW_KEY = 'ps-coach-view';
+const readView = (): CoachView => {
+  try { const v = sessionStorage.getItem(VIEW_KEY); return v === 'private' || v === 'accountable' ? v : null; } catch { return null; }
+};
+
 export type SyncStatus = 'loading' | 'synced' | 'saving' | 'offline';
 
 type Store = {
@@ -165,6 +171,9 @@ type Store = {
   activeTier: Tier | null;
   /** Unbreakable 30 participant without a paid plan: Basis while the challenge runs (no coach chat, no AI). */
   trial: boolean;
+  /** The coach using the app as a member: 'private' = everything, 'accountable' = what Basic sees. Null = dashboard. */
+  coachView: CoachView;
+  setCoachView: (v: CoachView) => void;
   getDay: (date: string) => DayEntry;
   updateDay: (date: string, patch: Partial<DayEntry>) => void;
   updateProfile: (patch: Partial<Profile>) => void;
@@ -434,8 +443,14 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
   );
 
   const streak = useMemo(() => computeStreak(state.days), [state.days]);
+  const [coachView, setView] = useState<CoachView>(readView);
+  const setCoachView = useCallback((v: CoachView) => {
+    try { if (v) sessionStorage.setItem(VIEW_KEY, v); else sessionStorage.removeItem(VIEW_KEY); } catch { /* private mode */ }
+    setView(v);
+    window.scrollTo({ top: 0 });
+  }, []);
   const { role, plan, planStatus } = state.profile;
-  const paidTier: Tier | null = role === 'coach' ? 'elite' : planStatus === 'active' || planStatus === 'trialing' ? plan : null;
+  const paidTier: Tier | null = role === 'coach' ? coachView ?? 'private' : planStatus === 'active' || planStatus === 'trialing' ? plan : null;
   const trial = !paidTier && inChallengeWindow(state.profile.challengeStart);
   const activeTier: Tier | null = paidTier ?? (trial ? 'accountable' : null);
 
@@ -447,6 +462,8 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
       syncStatus,
       activeTier,
       trial,
+      coachView,
+      setCoachView,
       getDay,
       updateDay,
       updateProfile,
@@ -462,7 +479,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
       refresh,
       streak,
     }),
-    [state, userId, email, syncStatus, activeTier, trial, getDay, updateDay, updateProfile, saveGoal, deleteGoal, updateGoal, setTraining, sendMessage, saveWorksheet, toggleRsvp, getWeek, updateWeek, refresh, streak],
+    [state, userId, email, syncStatus, activeTier, trial, coachView, setCoachView, getDay, updateDay, updateProfile, saveGoal, deleteGoal, updateGoal, setTraining, sendMessage, saveWorksheet, toggleRsvp, getWeek, updateWeek, refresh, streak],
   );
 
   if (!loaded) return <div className="splash"><div className="spinner" aria-label="Loading" /></div>;

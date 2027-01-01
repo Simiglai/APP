@@ -620,3 +620,11 @@ a.brandbar img { height: 26px; }
 .universe__item h2 { margin: 0; color: var(--heading); font-size: 1.15rem; }
 .universe__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
 .universe__ad { display: flex; gap: 10px; align-items: flex-start; font-size: 0.88rem; line-height: 1.4; }
+
+.universe__tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.universe__more { margin: 8px 0 0; color: var(--heading); font-size: 1.15rem; }
+.coachview { position: sticky; top: 0; z-index: 30; display: flex; gap: 6px; justify-content: center; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; background: var(--navy); }
+.coachview button { border: 1px solid rgba(255, 255, 255, 0.35); background: none; color: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.coachview button.is-on { background: #fff; color: var(--navy); }
+.coach-open { display: flex; gap: 8px; margin: 4px 0 12px; }
+.coach-open .btn { flex: 1; }

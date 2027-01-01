@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { t } from '../i18n';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../lib/store';
-import { hasFeature } from '../lib/plans';
+import { hasFeature, type Feature } from '../lib/plans';
 import { videoSource } from '../lib/library';
 import { PHOTOS } from '../content/photos';
 import { Card, Locked, PhotoHead, TextField } from '../ui';
@@ -58,17 +58,62 @@ function Items({ section }: { section: Stored }) {
   return <>{items.map((i) => <ItemCard key={i.id} item={i} />)}</>;
 }
 
-export default function Universe({ onBack, onUpgrade }: { onBack: () => void; onUpgrade?: () => void }) {
+/** Everything else in the app, so people can see what each plan opens. `screen` = where it lives for those who have it. */
+type Place = 'health' | 'partner' | 'train' | 'mind';
+const MORE: { feature: Feature; icon: string; title: string; text: string; screen?: Place }[] = [
+  { feature: 'coach', icon: '💬', title: 'Chat with Patrick', text: 'Write to me when you need sparring or a push.', screen: 'partner' },
+  { feature: 'health', icon: '🍽️', title: 'Food and body', text: 'Take a photo of your meal and get an estimate of calories and protein.', screen: 'health' },
+  { feature: 'training', icon: '🏃', title: 'Your own training program', text: 'Running and strength, planned for you in TrainingPeaks.', screen: 'train' },
+  { feature: 'healthpro', icon: '❤️', title: 'Health agent and Strava', text: 'Ask about your numbers, and get food targets that follow your training.', screen: 'health' },
+  { feature: 'worksheets', icon: '🧠', title: 'Mental exercises', text: 'Fear setting, limiting beliefs, a letter from your future self and more.', screen: 'mind' },
+  { feature: 'healthelite', icon: '🧪', title: 'Lab results and supplements', text: 'Keep track of your blood tests and your supplement plan.', screen: 'health' },
+  { feature: 'privatedays', icon: '🏔️', title: 'Private days with Patrick', text: 'Days in my gym and home, events and a race in the US.' },
+];
+
+type Preview = { id: string; section: Section; title: string; minutes: number | null; image_path: string | null; image?: string };
+
+/** What a locked area holds: titles and photos, never the content. */
+function LockedList({ section }: { section: Section }) {
+  const [rows, setRows] = useState<Preview[] | null>(null);
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.rpc('universe_preview');
+      const list = ((data as Preview[]) ?? []).filter((r) => r.section === section);
+      const paths = list.flatMap((r) => (r.image_path ? [r.image_path] : []));
+      const urls = paths.length ? (await supabase.storage.from('universe').createSignedUrls(paths, 3600)).data ?? [] : [];
+      setRows(list.map((r) => ({ ...r, image: urls.find((u) => u.path === r.image_path)?.signedUrl ?? undefined })));
+    })();
+  }, [section]);
+  if (!rows) return <div className="spinner" />;
+  if (!rows.length) return <p className="empty">{t('The first ones are on their way. Check back soon.')}</p>;
+  return (
+    <div className="universe__grid">
+      {rows.map((r) => (
+        <div key={r.id} className="card universe__tile is-locked">
+          {r.image ? <img src={r.image} alt="" loading="lazy" /> : <span aria-hidden>{SECTIONS.find((x) => x.id === section)!.icon}</span>}
+          <strong>{r.title}</strong>
+          {r.minutes && <small>{r.minutes} min</small>}
+          <span className="universe__lock" aria-hidden>🔒</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function Universe({ onBack, onUpgrade, onGo }: { onBack: () => void; onUpgrade?: () => void; onGo: (s: Place) => void }) {
   const { state, activeTier, trial } = useStore();
   const allowed = !trial && hasFeature(activeTier, 'universe');
   const [section, setSection] = useState<Section | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [more, setMore] = useState<Feature | null>(null);
+  // challenge participants see what the plans open, so nothing here is unlocked for them
+  const has = (f: Feature) => !trial && hasFeature(activeTier, f);
   const workout = state.library.find((w) => w.id === open);
   const s = SECTIONS.find((x) => x.id === section);
   const go = (x: Section | null) => { setSection(x); window.scrollTo({ top: 0 }); };
 
   if (allowed && workout) return <WorkoutDetail workout={workout} onBack={() => setOpen(null)} />;
-  if (allowed && s) {
+  if (s) {
     return (
       <div className="stack">
         <header className="page-head">
@@ -76,7 +121,14 @@ export default function Universe({ onBack, onUpgrade }: { onBack: () => void; on
           <h1>{s.icon} {t(s.title)}</h1>
           <p className="muted">{t(s.sub)}</p>
         </header>
-        {s.id === 'train' || s.id === 'recovery'
+        {!allowed ? (
+          <>
+            <LockedList key={s.id} section={s.id} />
+            <Locked feature="universe" title={t(s.title)} onUpgrade={onUpgrade}>
+              <p>{t('Training, recovery, recipes and recommendations from Patrick are part of Athlete, Personal and Private.')}</p>
+            </Locked>
+          </>
+        ) : s.id === 'train' || s.id === 'recovery'
           ? <Library key={s.id} categories={s.id === 'train' ? ['strength', 'mobility'] : ['recovery']} onOpen={setOpen} />
           : <Items section={s.id} />}
       </div>
@@ -88,7 +140,7 @@ export default function Universe({ onBack, onUpgrade }: { onBack: () => void; on
       <PhotoHead photo={PHOTOS.portrait} title={t('Patrick’s universe')} sub={t('Train, recover, eat and live with Patrick.')} />
       <div className="universe__grid">
         {SECTIONS.map((x) => (
-          <button key={x.id} className={`card universe__tile${allowed ? '' : ' is-locked'}`} disabled={!allowed} onClick={() => go(x.id)}>
+          <button key={x.id} className={`card universe__tile`} onClick={() => go(x.id)}>
             <span aria-hidden>{x.icon}</span>
             <strong>{t(x.title)}</strong>
             <small>{t(x.sub)}</small>
@@ -96,11 +148,20 @@ export default function Universe({ onBack, onUpgrade }: { onBack: () => void; on
           </button>
         ))}
       </div>
-      {!allowed && (
-        <Locked feature="universe" title={t('Patrick’s universe')} onUpgrade={onUpgrade}>
-          <p>{t('Training, recovery, recipes and recommendations from Patrick are part of Athlete, Personal and Private.')}</p>
-        </Locked>
-      )}
+      <h2 className="universe__more">{t('More in the universe')}</h2>
+      {MORE.map((m) => {
+        const mine = has(m.feature);
+        return (
+          <div key={m.feature} className="stack">
+            <button className="card future-teaser" disabled={mine && !m.screen} aria-expanded={mine ? undefined : more === m.feature} onClick={() => (mine ? m.screen && onGo(m.screen) : setMore(more === m.feature ? null : m.feature))}>
+              <span aria-hidden>{m.icon}</span>
+              <span><strong>{t(m.title)}</strong><small>{t(m.text)}</small></span>
+              <span aria-hidden>{!mine ? '🔒' : m.screen ? '›' : '✓'}</span>
+            </button>
+            {more === m.feature && !mine && <Locked feature={m.feature} title={t(m.title)} onUpgrade={onUpgrade}><p>{t(m.text)}</p></Locked>}
+          </div>
+        );
+      })}
     </div>
   );
 }

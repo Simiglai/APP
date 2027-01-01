@@ -48,7 +48,7 @@ type Screen = (typeof TABS)[number]['id'] | (typeof TRIAL_TABS)[number]['id'] | 
 const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me', challenge: 'today', universe: 'train' };
 
 function Shell() {
-  const { state, activeTier, trial, userId } = useStore();
+  const { state, activeTier, trial, userId, coachView, setCoachView } = useStore();
   const [screen, setScreen] = useState<Screen>(() => {
     const q = new URLSearchParams(location.search);
     return q.has('checkout') ? 'membership' : q.has('strava') ? 'health' : 'today';
@@ -62,7 +62,8 @@ function Shell() {
     return false;
   });
 
-  if (state.profile.role === 'coach') return <Coach />;
+  const isCoach = state.profile.role === 'coach';
+  if (isCoach && !coachView) return <Coach />;
   // free Unbreakable 30 participants: the challenge, the Team feed and "What happens if…". The rest is what they buy.
   if (!activeTier && (state.profile.challengeStart || cameForChallenge()) && !isExistingCustomer()) {
     if (plans) return <main className="app"><Membership gate onBack={() => setPlans(false)} /></main>;
@@ -94,7 +95,7 @@ function Shell() {
       </>
     );
   }
-  if (!state.profile.onboarded) return <main className="app"><Onboarding /></main>;
+  if (!state.profile.onboarded && !isCoach) return <main className="app"><Onboarding /></main>;
   if (!activeTier) {
     const existing = isExistingCustomer() || !!state.profile.accessRequestedAt;
     return <main className="app">{IS_NATIVE || existing ? <NoMembership existing={existing} /> : <Membership gate />}</main>;
@@ -112,10 +113,17 @@ function Shell() {
 
   return (
     <>
+      {isCoach && (
+        <div className="coachview">
+          <button onClick={() => setCoachView(null)}>{tr('‹ Dashboard')}</button>
+          <button className={coachView === 'private' ? 'is-on' : ''} onClick={() => setCoachView('private')}>{tr('My app')}</button>
+          <button className={coachView === 'accountable' ? 'is-on' : ''} onClick={() => setCoachView('accountable')}>{tr('See as Basic')}</button>
+        </div>
+      )}
       <main className="app">
         {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onUniverse={() => go('universe')} onChallenge={() => go('challenge')} />}
         {screen === 'train' && <Train onUpgrade={upgrade} onUniverse={() => go('universe')} />}
-        {screen === 'universe' && <Universe onBack={() => go(back)} onUpgrade={upgrade} />}
+        {screen === 'universe' && <Universe onBack={() => go(back)} onUpgrade={upgrade} onGo={go} />}
         {screen === 'team' && <Team />}
         {screen === 'health' && (
           <div className="stack">
@@ -128,7 +136,7 @@ function Shell() {
               <span><strong>{tr('What happens if…')}</strong><small>{tr('See what sleep, food, exercise and stress do to you over a week, a month, a year.')}</small></span>
               <span aria-hidden>›</span>
             </button>
-            <Health userId={userId} tier={activeTier} onUpgrade={upgrade} />
+            <Health userId={userId} tier={coachView === 'private' ? null : activeTier} onUpgrade={upgrade} />
           </div>
         )}
         {screen === 'mind' && <Mind onUpgrade={upgrade} onBack={() => go(back)} />}

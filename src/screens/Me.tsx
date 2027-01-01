@@ -36,7 +36,7 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
         <button className="card plan-badge" onClick={onMembership}>
           <span>
             <small className="muted">{t("Your membership")}</small>
-            <strong>{activeTier ? `${planById(activeTier).name} · ${priceLabel(planById(activeTier), p.currency)}` : (trial ? t('Unbreakable 30 · Basis free until day 30') : t('No active plan'))}</strong>
+            <strong>{activeTier ? `${planById(activeTier).name} · ${priceLabel(planById(activeTier), p.currency)}` : (trial ? t('Unbreakable 30 · Free access until day 30') : t('No active plan'))}</strong>
           </span>
           <span className="edit-link">{t("Manage ›")}</span>
         </button>
@@ -44,7 +44,7 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
         <div className="card plan-badge">
           <span>
             <small className="muted">{t("Your membership")}</small>
-            <strong>{activeTier ? planById(activeTier).name : (trial ? t('Unbreakable 30 · Basis free until day 30') : t('No active plan'))}</strong>
+            <strong>{activeTier ? planById(activeTier).name : (trial ? t('Unbreakable 30 · Free access until day 30') : t('No active plan'))}</strong>
           </span>
         </div>
       )}
@@ -109,7 +109,7 @@ export default function Me({ onWeekly, onGoals, onMind, onFuture, onMembership }
         {t({ loading: 'Loading…', synced: '✓ All changes saved', saving: 'Saving…', offline: 'Offline — changes will sync when you’re back online' }[syncStatus])}
       </p>
       <button className="btn btn--link danger" onClick={() => confirm(t('Log out on this device?')) && supabase.auth.signOut()}>{t("Log out")}</button>
-      <button className="btn btn--link muted small" onClick={() => deleteAccount(userId)}>{t('Delete my account')}</button>
+      {p.role !== 'coach' && <button className="btn btn--link muted small" onClick={() => deleteAccount(userId)}>{t('Delete my account')}</button>}
       <LegalLinks />
     </div>
   );

@@ -14,6 +14,10 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000ee1
 do $$ begin if (select count(*) from public.universe_items) + (select count(*) from public.workouts) <> 0 then raise exception 'FAIL basic sees universe'; end if; end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000ee3', false);
 do $$ begin if (select count(*) from public.universe_items) + (select count(*) from public.workouts) <> 0 then raise exception 'FAIL challenger sees universe'; end if; end $$;
+do $$ begin
+  if (select count(*) from public.universe_preview() where title in ('Havregrød', 'Univers-træning')) <> 2 then raise exception 'FAIL challenger preview'; end if;
+  if exists (select 1 from public.universe_preview() where title = 'Kladde') then raise exception 'FAIL draft in preview'; end if;
+end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000ee2', false);
 do $$ begin
   if (select count(*) from public.universe_items) <> 1 then raise exception 'FAIL athlete sees published only'; end if;
@@ -21,4 +25,9 @@ do $$ begin
   begin insert into public.universe_items (section, title) values ('food', 'x'); raise exception 'FAIL member writes'; exception when insufficient_privilege then null; end;
   raise notice 'universe tests passed';
 end $$;
+reset role;
+update public.profiles set plan_status = 'none' where id = '00000000-0000-0000-0000-000000000ee1';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000ee1', false);
+do $$ begin if (select count(*) from public.universe_preview()) <> 0 then raise exception 'FAIL preview without access'; end if; end $$;
 reset role;

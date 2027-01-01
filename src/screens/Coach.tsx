@@ -60,7 +60,7 @@ export default function Coach() {
   const [clients, setClients] = useState<ClientRow[] | null>(null);
   const [open, setOpen] = useState<ClientRow | null>(null);
   const [tab, setTab] = useState<'clients' | 'team' | 'workouts' | 'universe' | 'events' | 'waitlist' | 'health'>(() => (new URLSearchParams(location.search).has('strava') ? 'health' : 'clients'));
-  const { userId } = useStore();
+  const { userId, setCoachView } = useStore();
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('coach_client_overview').select('*');
@@ -104,6 +104,10 @@ export default function Coach() {
             <div><strong>{active.length}</strong><span>{t("active clients")}</span></div>
             <div><strong>{needAttention.length}</strong><span>{t("need attention")}</span></div>
             <div><strong>{sorted.reduce((n, c) => n + c.unread, 0)}</strong><span>{t("unread")}</span></div>
+          </div>
+          <div className="coach-open">
+            <button className="btn btn--invert" onClick={() => setCoachView('private')}>{t('Open my own app')}</button>
+            <button className="btn btn--invert" onClick={() => setCoachView('accountable')}>{t('See as Basic')}</button>
           </div>
           <div className="segmented">
             <button className={tab === 'clients' ? 'is-on' : ''} onClick={() => setTab('clients')}>{t('Clients')}</button>
