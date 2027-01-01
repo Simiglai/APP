@@ -16,6 +16,7 @@ import CoachWorkouts from './CoachWorkouts';
 import CoachWaitlist from './CoachWaitlist';
 import Team from './Team';
 import Health from './Health';
+import { CoachUniverse } from './Universe';
 
 type ClientRow = {
   id: string;
@@ -58,7 +59,7 @@ const flags = (c: ClientRow) => {
 export default function Coach() {
   const [clients, setClients] = useState<ClientRow[] | null>(null);
   const [open, setOpen] = useState<ClientRow | null>(null);
-  const [tab, setTab] = useState<'clients' | 'team' | 'workouts' | 'events' | 'waitlist' | 'health'>(() => (new URLSearchParams(location.search).has('strava') ? 'health' : 'clients'));
+  const [tab, setTab] = useState<'clients' | 'team' | 'workouts' | 'universe' | 'events' | 'waitlist' | 'health'>(() => (new URLSearchParams(location.search).has('strava') ? 'health' : 'clients'));
   const { userId } = useStore();
 
   const load = useCallback(async () => {
@@ -108,6 +109,7 @@ export default function Coach() {
             <button className={tab === 'clients' ? 'is-on' : ''} onClick={() => setTab('clients')}>{t('Clients')}</button>
             <button className={tab === 'team' ? 'is-on' : ''} onClick={() => setTab('team')}>{t('Team')}</button>
             <button className={tab === 'workouts' ? 'is-on' : ''} onClick={() => setTab('workouts')}>{t('Workouts')}</button>
+            <button className={tab === 'universe' ? 'is-on' : ''} onClick={() => setTab('universe')}>{t('Universe')}</button>
             <button className={tab === 'events' ? 'is-on' : ''} onClick={() => setTab('events')}>{t('Events')}</button>
             <button className={tab === 'waitlist' ? 'is-on' : ''} onClick={() => setTab('waitlist')}>{t('Waitlist')}</button>
             <button className={tab === 'health' ? 'is-on' : ''} onClick={() => setTab('health')}>{t('My health')}</button>
@@ -122,6 +124,8 @@ export default function Coach() {
           <CoachWaitlist />
         ) : tab === 'workouts' ? (
           <CoachWorkouts />
+        ) : tab === 'universe' ? (
+          <CoachUniverse />
         ) : tab === 'events' ? (
           <EventsManager />
         ) : clients === null ? (

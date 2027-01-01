@@ -1,7 +1,7 @@
 export type Tier = 'accountable' | 'perform' | 'elite' | 'private';
 
 export type Feature =
-  | 'checkin' | 'coach' | 'weekly' | 'goals' | 'library' | 'events' | 'training' | 'trainingpeaks' | 'worksheets'
+  | 'checkin' | 'coach' | 'weekly' | 'goals' | 'library' | 'universe' | 'events' | 'training' | 'trainingpeaks' | 'worksheets'
   | 'health' | 'healthpro' | 'healthelite'
   | 'eventsincluded' | 'samedaycall' | 'race' | 'privatedays' | 'unlimited' | 'network' | 'innercircle' | 'usrace';
 
@@ -34,12 +34,11 @@ export const PLANS: Plan[] = [
     billing: 'month',
     launch: { DKK: 400, USD: 60 },
     tagline: 'Have Patrick in your pocket: your daily structure, flexible and easy.',
-    features: ['checkin', 'coach', 'weekly', 'goals', 'library', 'events', 'health'],
+    features: ['checkin', 'coach', 'weekly', 'goals', 'events', 'health'],
     bullets: [
       'Daily check-in & planner',
       'Challenging questions every day',
       'Action plan for your personal goal',
-      'Workouts and videos with Patrick',
       'Q&A chat with Patrick',
       'Food & body: snap a meal, AI estimates the macros',
       'Team Simiglai community',
@@ -52,9 +51,10 @@ export const PLANS: Plan[] = [
     billing: 'month',
     addOn: { DKK: 1600, USD: 230 },
     tagline: 'Basic + your personal running and training program.',
-    features: ['checkin', 'coach', 'weekly', 'goals', 'library', 'events', 'training', 'trainingpeaks', 'health', 'healthpro'],
+    features: ['checkin', 'coach', 'weekly', 'goals', 'library', 'universe', 'events', 'training', 'trainingpeaks', 'health', 'healthpro'],
     bullets: [
       'Everything in Basic',
+      'Patrick’s universe: training, recovery, recipes and recommendations',
       'Personal running & training program, programmed for you in TrainingPeaks',
       'Built for athletes: adjusted as you progress',
       'Health agent + Strava: macro targets that follow your training',
@@ -66,7 +66,7 @@ export const PLANS: Plan[] = [
     price: { USD: 500, DKK: 3500 },
     billing: 'month',
     tagline: 'Athlete + a personal plan for your goal and direct access to Patrick.',
-    features: ['checkin', 'coach', 'weekly', 'goals', 'library', 'events', 'training', 'trainingpeaks', 'worksheets', 'health', 'healthpro', 'healthelite'],
+    features: ['checkin', 'coach', 'weekly', 'goals', 'library', 'universe', 'events', 'training', 'trainingpeaks', 'worksheets', 'health', 'healthpro', 'healthelite'],
     bullets: [
       'Everything in Athlete',
       'Personal program and plan for your goal: professional, personal or sport',
@@ -82,7 +82,7 @@ export const PLANS: Plan[] = [
     billing: '12months',
     monthlyEquivalent: 4200,
     tagline: '12 months one-to-one with Patrick. Everything included.',
-    features: ['checkin', 'coach', 'weekly', 'goals', 'library', 'events', 'training', 'trainingpeaks', 'worksheets', 'eventsincluded', 'samedaycall', 'race', 'health', 'healthpro', 'healthelite', 'privatedays', 'unlimited', 'network', 'innercircle', 'usrace'],
+    features: ['checkin', 'coach', 'weekly', 'goals', 'library', 'universe', 'events', 'training', 'trainingpeaks', 'worksheets', 'eventsincluded', 'samedaycall', 'race', 'health', 'healthpro', 'healthelite', 'privatedays', 'unlimited', 'network', 'innercircle', 'usrace'],
     bullets: [
       'Everything in Basic, Athlete and Personal',
       'Personal training program in TrainingPeaks',
@@ -130,7 +130,7 @@ export const COMPARISON: { label: string; cells: Record<Tier, Cell> }[] = [
   { label: 'Daily check-in & planner', cells: { accountable: true, perform: true, elite: true, private: true } },
   { label: 'Challenging questions', cells: { accountable: true, perform: true, elite: true, private: true } },
   { label: 'Action plan for your goal', cells: { accountable: true, perform: true, elite: 'Personal', private: 'Personal' } },
-  { label: 'Workouts and videos', cells: { accountable: true, perform: true, elite: true, private: true } },
+  { label: 'Patrick’s universe', cells: { accountable: false, perform: true, elite: true, private: true } },
   { label: 'Q&A chat with Patrick', cells: { accountable: true, perform: true, elite: true, private: true } },
   { label: 'Food & body (meal photo → macros)', cells: { accountable: true, perform: true, elite: true, private: true } },
   { label: 'Team Simiglai community', cells: { accountable: true, perform: true, elite: true, private: true } },

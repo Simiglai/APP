@@ -11,6 +11,7 @@ import type { DayEntry, Meals } from '../lib/types';
 import { BrandLogo, Card, CheckRow, Scale, TextField } from '../ui';
 import { hasFeature } from '../lib/plans';
 import { TodayWorkout } from './Library';
+import { UniverseTeaser } from './Universe';
 import { TRAININGPEAKS_URL } from './Train';
 
 const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
@@ -22,7 +23,7 @@ const MEAL_LABELS: [keyof Meals, string][] = [
   ['snacks', t("Snacks")],
 ];
 
-export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onShare: () => void; onWeekly: () => void; onTrain: () => void; onChallenge?: () => void }) {
+export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { onShare: () => void; onWeekly: () => void; onUniverse: () => void; onChallenge?: () => void }) {
   const { state, getDay, updateDay, streak, sendMessage, activeTier, userId } = useStore();
   const [date, setDate] = useState(todayKey());
   const d = getDay(date);
@@ -30,7 +31,7 @@ export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onS
   const isToday = date === todayKey();
   const quote = dailyQuote(date);
   const hasPrograms = hasFeature(activeTier, 'training');
-  // Perform/Elite follow their TrainingPeaks program; everyone can use the workout of the day
+  // Perform/Elite follow their TrainingPeaks program; the workout of the day comes from Patrick's universe
   const plan = { title: '', details: '', rest: false };
   const name = state.profile.name;
 
@@ -111,6 +112,8 @@ export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onS
           </button>
         );
       })()}
+
+      {isToday && hasFeature(activeTier, 'universe') && <UniverseTeaser onOpen={onUniverse} />}
 
       {isSunday && isToday && (
         <Card title={t("It’s Sunday — weekly review")} icon="📅" hint={t("10 minutes to look back, learn, and set next week’s focus.")}>
@@ -249,7 +252,7 @@ export default function Today({ onShare, onWeekly, onTrain, onChallenge }: { onS
         {hasPrograms && (
           <a className="btn btn--ghost" href={TRAININGPEAKS_URL} target="_blank" rel="noopener">{t('See today’s session in TrainingPeaks ↗')}</a>
         )}
-        {isToday && <TodayWorkout onOpenLibrary={onTrain} />}
+        {isToday && <TodayWorkout onOpenLibrary={onUniverse} />}
         <CheckRow
           done={d.training.done}
           text={d.training.text || plan.title}

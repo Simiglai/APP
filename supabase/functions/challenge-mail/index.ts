@@ -56,8 +56,8 @@ function offer(lang: 'da' | 'en', n: number, done: number) {
   const head = n === 30 ? (da ? 'Det her er ikke slutningen' : 'This is not the end')
     : da ? `${done} dage klaret. Stop ikke på dag 30.` : `${done} days done. Don’t stop on day 30.`;
   const body = da
-    ? 'Fortsæt i Basis: din daglige check-in, træningen, dine mål og Team Simiglai, med mig i lommen. Deltagere i januar-holdet får åbningsprisen på 350 kr./md., og du kan stoppe, når du vil.'
-    : 'Continue in Basic: your daily check-in, training, your goals and Team Simiglai, with me in your pocket. The January team gets the opening price of 350 kr./month, and you can stop any time.';
+    ? 'Fortsæt i Basis: din daglige check-in, de daglige spørgsmål, dine mål og Team Simiglai, med mig i lommen. Deltagere i januar-holdet får åbningsprisen på 350 kr./md., og du kan stoppe, når du vil.'
+    : 'Continue in Basic: your daily check-in, the daily questions, your goals and Team Simiglai, with me in your pocket. The January team gets the opening price of 350 kr./month, and you can stop any time.';
   return `<div style="border:2px solid #1f8a4c;border-radius:14px;padding:16px;margin-top:20px">
    <b style="color:#13264a;font-size:17px">${head}</b>
    <p style="margin:8px 0 12px;line-height:1.5">${body}</p>

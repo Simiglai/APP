@@ -25,6 +25,7 @@ import Membership from './screens/Membership';
 import { IconHealth, IconMe, IconPartner, IconTeam, IconToday, IconTrain } from './icons';
 import Health from './screens/Health';
 import Team from './screens/Team';
+import Universe from './screens/Universe';
 
 /** Challenge participants: Unbreakable in place of Health and Coach (AI and your time are what they buy). */
 const TRIAL_TABS = [
@@ -43,8 +44,8 @@ const TABS = [
   { id: 'me', label: 'Me', Icon: IconMe },
 ] as const;
 /** Sub-screens reachable from tabs but not shown in the tab bar. */
-type Screen = (typeof TABS)[number]['id'] | (typeof TRIAL_TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind' | 'future' | 'challenge';
-const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me', challenge: 'today' };
+type Screen = (typeof TABS)[number]['id'] | (typeof TRIAL_TABS)[number]['id'] | 'week' | 'goals' | 'membership' | 'mind' | 'future' | 'challenge' | 'universe';
+const PARENT: Partial<Record<Screen, Screen>> = { week: 'me', goals: 'me', membership: 'me', mind: 'me', future: 'me', challenge: 'today', universe: 'train' };
 
 function Shell() {
   const { state, activeTier, trial, userId } = useStore();
@@ -112,8 +113,9 @@ function Shell() {
   return (
     <>
       <main className="app">
-        {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onTrain={() => go('train')} onChallenge={() => go('challenge')} />}
-        {screen === 'train' && <Train onUpgrade={upgrade} />}
+        {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onUniverse={() => go('universe')} onChallenge={() => go('challenge')} />}
+        {screen === 'train' && <Train onUpgrade={upgrade} onUniverse={() => go('universe')} />}
+        {screen === 'universe' && <Universe onBack={() => go(back)} onUpgrade={upgrade} />}
         {screen === 'team' && <Team />}
         {screen === 'health' && (
           <div className="stack">

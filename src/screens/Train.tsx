@@ -1,34 +1,28 @@
 import { PHOTOS } from '../content/photos';
-import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { addDays, todayKey, weekdayIndex, weekdays } from '../lib/dates';
 import { hasFeature } from '../lib/plans';
 import { COACH_NAME } from '../config';
 import { t } from '../i18n';
 import { Card, Locked, PhotoHead } from '../ui';
-import Library, { WorkoutDetail } from './Library';
+import { UniverseTeaser } from './Universe';
 
 export const TRAININGPEAKS_URL = 'https://app.trainingpeaks.com';
 
 /**
  * Training tab.
- * - Every plan: the "Train with Patrick" video library + workout of the day.
+ * - Patrick's universe (Athlete and up) opens from here.
  * - Perform / Elite: their personal program lives in TrainingPeaks (planned by the coach there).
  */
-export default function Train({ onUpgrade }: { onUpgrade?: () => void }) {
-  const { getDay, activeTier, state } = useStore();
+export default function Train({ onUpgrade, onUniverse }: { onUpgrade?: () => void; onUniverse: () => void }) {
+  const { getDay, activeTier } = useStore();
   const personal = hasFeature(activeTier, 'training');
-  const [open, setOpen] = useState<string | null>(null);
-  const opened = state.library.find((w) => w.id === open);
 
   // Completed sessions in the last 7 days
   const last7 = Array.from({ length: 7 }, (_, i) => {
     const key = addDays(todayKey(), i - 6);
     return { key, done: getDay(key).training.done, label: weekdays()[weekdayIndex(key)][0] };
   });
-
-  // a workout opened from the library gets the whole screen
-  if (opened) return <WorkoutDetail workout={opened} onBack={() => setOpen(null)} />;
 
   return (
     <div className="stack">
@@ -53,7 +47,7 @@ export default function Train({ onUpgrade }: { onUpgrade?: () => void }) {
         <p className="muted small">{t(last7.filter((d) => d.done).length === 1 ? '{n} session completed this week' : '{n} sessions completed this week', { n: last7.filter((d) => d.done).length })}</p>
       </Card>
 
-      <Library onOpen={setOpen} />
+      <UniverseTeaser onOpen={onUniverse} />
 
       {!personal && (
         <Locked feature="training" title={t('Personal training program')} onUpgrade={onUpgrade}>

@@ -91,7 +91,7 @@ Det er sat op sådan allerede.
 
 ### Dag 21: til dem med 15+ dage (vigtigst!)
 > Hej [navn]! Jeg kan se, at du har klaret [X] dage. Det er stærkt, for de fleste stopper i uge 1. 💪
-> Jeg vil gerne have, at du fortsætter efter dag 30, for det er nu, vanerne for alvor sætter sig. I Basis får du mig i lommen, daglig check-in, træning og Team. Januar-holdet får åbningsprisen på 350 kr./md., og du kan stoppe, når du vil.
+> Jeg vil gerne have, at du fortsætter efter dag 30, for det er nu, vanerne for alvor sætter sig. I Basis får du mig i lommen, daglig check-in, de daglige spørgsmål og Team. Januar-holdet får åbningsprisen på 350 kr./md., og du kan stoppe, når du vil.
 > Skal jeg sende dig linket?
 
 ### Dag 31: til dem, der har gennemført

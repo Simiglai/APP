@@ -609,3 +609,14 @@ a.brandbar img { height: 26px; }
 .challenge__focus > span:first-child { font-size: 1.5rem; }
 .challenge__focus strong, .challenge__focus small { display: block; }
 .challenge__focus small { opacity: 0.75; line-height: 1.35; }
+
+.universe__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.universe__tile { position: relative; display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.universe__tile > span:first-child { font-size: 1.8rem; }
+.universe__tile strong { color: var(--heading); line-height: 1.25; }
+.universe__tile small { color: var(--muted); line-height: 1.35; }
+.universe__tile.is-locked { cursor: default; opacity: 0.8; }
+.universe__lock { position: absolute; top: 12px; right: 12px; }
+.universe__item h2 { margin: 0; color: var(--heading); font-size: 1.15rem; }
+.universe__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+.universe__ad { display: flex; gap: 10px; align-items: flex-start; font-size: 0.88rem; line-height: 1.4; }

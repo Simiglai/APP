@@ -275,5 +275,5 @@
 ## Tak-video (dag 31, til dem, der har gennemført)
 > "Tak. 30 dage. Du gjorde det.
 > Nu er spørgsmålet: hvad nu? Vaner tager 2–3 måneder at sidde fast. Du er halvvejs.
-> I Basis får du mig i lommen: daglig check-in, træning, mål og Team Simiglai. Januar-holdet beholder åbningsprisen.
+> I Basis får du mig i lommen: daglig check-in, de daglige spørgsmål, mål og Team Simiglai. Januar-holdet beholder åbningsprisen.
 > Uanset hvad du vælger: du er Unbreakable."

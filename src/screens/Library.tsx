@@ -4,7 +4,6 @@ import { todayKey } from '../lib/dates';
 import { CATEGORY_ICON, CATEGORY_LABEL, LEVEL_LABEL, videoSource, workoutOfDay } from '../lib/library';
 import type { LibraryWorkout, WorkoutCategory } from '../lib/types';
 import { t } from '../i18n';
-import { COACH_NAME } from '../config';
 import { Card } from '../ui';
 
 const meta = (w: LibraryWorkout) =>
@@ -80,26 +79,28 @@ function WorkoutTile({ w, onOpen, badge }: { w: LibraryWorkout; onOpen: () => vo
 }
 
 /** The client's "Train with Patrick" library with today's workout on top. */
-export default function Library({ onOpen }: { onOpen: (id: string) => void }) {
+export default function Library({ onOpen, categories }: { onOpen: (id: string) => void; categories: WorkoutCategory[] }) {
   const { state } = useStore();
   const [filter, setFilter] = useState<WorkoutCategory | 'all'>('all');
-  const wod = workoutOfDay(todayKey(), state.library, state.schedule);
-  const list = state.library.filter((w) => filter === 'all' || w.category === filter);
+  const inSection = state.library.filter((w) => categories.includes(w.category));
+  const today = workoutOfDay(todayKey(), state.library, state.schedule);
+  const wod = today && categories.includes(today.category) ? today : null;
+  const list = inSection.filter((w) => filter === 'all' || w.category === filter);
   return (
     <>
-      <Card title={t('Train with {coach}', { coach: COACH_NAME })} hint={t('Strength, mobility and recovery — follow along on video.')}>
-        {state.library.length === 0 ? (
+      <Card>
+        {inSection.length === 0 ? (
           <p className="empty">{t('New workouts are on their way — check back soon.')}</p>
         ) : (
           <>
             {wod && <WorkoutTile w={wod} onOpen={() => onOpen(wod.id)} badge={t('Workout of the day')} />}
-            <div className="chips">
-              {(['all', 'strength', 'mobility', 'recovery'] as const).map((c) => (
+            {categories.length > 1 && <div className="chips">
+              {(['all', ...categories] as const).map((c) => (
                 <button key={c} className={`chip${filter === c ? ' is-on' : ''}`} onClick={() => setFilter(c)}>
                   {c === 'all' ? t('All') : `${CATEGORY_ICON[c]} ${t(CATEGORY_LABEL[c])}`}
                 </button>
               ))}
-            </div>
+            </div>}
             <div className="wgrid">
               {list.map((w) => (
                 <WorkoutTile key={w.id} w={w} onOpen={() => onOpen(w.id)} />
