@@ -1,6 +1,6 @@
 # Unbreakable 30: videomanuskripter
 
-**Velkomst og dag 1 er optaget og ligger i appen.** Her er resten: dag 2–30 og en tak-video til sidst.
+**Velkomst, dag 1 og dag 2 er optaget og ligger i appen.** Her er resten: dag 3–30 og en tak-video til sidst.
 
 ## Sådan optager du
 - **Længde:** 45–60 sekunder.

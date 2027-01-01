@@ -197,6 +197,7 @@ const QUESTIONS: Record<Lang, DayQuestions[]> = {
 /** Patrick's video per day (same for both languages). A file under /videos/ (hosted with the app) or a Vimeo embed URL. */
 const VIDEOS: Record<number, string> = {
   1: '/videos/unbreakable-dag-01.mp4',
+  2: '/videos/unbreakable-dag-02.mp4',
 };
 
 const flat = (weeks: Week[], lang: Lang) => weeks.flatMap((w) => w.days.map((day) => ({ ...day, week: w.name }))).map((day, i) => ({ ...day, ...QUESTIONS[lang][i], ...(VIDEOS[i + 1] ? { video: VIDEOS[i + 1] } : {}) }));
