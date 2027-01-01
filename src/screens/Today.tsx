@@ -1,3 +1,4 @@
+import { Habits } from './Habits';
 import { MyGreetings } from './Greetings';
 import { CHALLENGE_LENGTH } from '../content/challenge';
 import { GRACE_DAYS, challengeDay } from '../lib/challenge';
@@ -155,6 +156,8 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
           <button className="btn" onClick={onWeekly}>{t("Start weekly review")}</button>
         </Card>
       )}
+
+      <Habits key={date} userId={userId} date={date} />
 
       <Card title={t("Check in")} icon="🌅" hint={t("How are you showing up today?")}>
         <div className="field">

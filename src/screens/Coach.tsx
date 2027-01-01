@@ -1,4 +1,5 @@
 import { SendGreeting } from './Greetings';
+import { CoachHabits } from './Habits';
 import { CoachPersonal } from './PersonalChallenge';
 import type { Intake } from './Challenge';
 import { challengeDay } from '../lib/challenge';
@@ -19,6 +20,8 @@ import { CoachUniverse } from './Universe';
 
 type SignupStatus = { id: string; confirmed: boolean; logged_in: boolean; day0: boolean };
 type ClientRow = Partial<SignupStatus> & {
+  habits?: number;
+  habits_today?: number;
   id: string;
   name: string;
   plan: Tier;
@@ -64,14 +67,20 @@ export default function Coach() {
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const [{ data, error }, { data: status }] = await Promise.all([
+    const [{ data, error }, { data: status }, { data: habits }, { data: ticks }] = await Promise.all([
       supabase.from('coach_client_overview').select('*'),
       supabase.rpc('coach_signup_status'),
+      supabase.from('habits').select('id, user_id').is('archived_at', null),
+      supabase.from('habit_checks').select('habit_id').eq('day', todayKey()),
     ]);
     setFailed(!!error);
     if (error) return; // keep showing the last list instead of an empty one
     const by = new Map(((status ?? []) as SignupStatus[]).map((s) => [s.id, s]));
-    setClients(((data as ClientRow[]) ?? []).map((c) => ({ ...c, ...by.get(c.id) })));
+    const ticked = new Set((ticks ?? []).map((x) => x.habit_id));
+    setClients(((data as ClientRow[]) ?? []).map((c) => {
+      const mine = (habits ?? []).filter((h) => h.user_id === c.id);
+      return { ...c, ...by.get(c.id), habits: mine.length, habits_today: mine.filter((h) => ticked.has(h.id)).length };
+    }));
   }, []);
 
   // the phone's back gesture closes the client instead of leaving the app
@@ -176,6 +185,7 @@ export default function Coach() {
                               : c.challenge_start && !c.access_requested_at
                               ? `${challengeDay(c.challenge_start) < 1 ? t('Starts {date}', { date: c.challenge_start }) : t('Day {n} of 30', { n: Math.min(30, challengeDay(c.challenge_start)) })} · ${t('{n} days done', { n: c.challenge_done })}${c.day0 ? ` · ${t('Day 0 ✓')}` : ''}${c.marketing_consent_at ? ' · ✉️' : ''}`
                               : `${c.access_requested_at ? t('Existing customer') : t('No plan')} · ${t('signed up')} ${c.created_at.slice(0, 10)}`}
+                            {!!c.habits && ` · ${t('habits today {n}/{m}', { n: c.habits_today ?? 0, m: c.habits })}`}
                             {c.mood_7d !== null && ` · ${t('mood')} ${c.mood_7d}`}
                             {c.rating_7d !== null && ` · ${t('day')} ${c.rating_7d}/10`}
                           </small>
@@ -305,6 +315,8 @@ function ClientDetail({ client, onBack }: { client: ClientRow; onBack: () => voi
       <Card title={t('Personal video message')}>
         <SendGreeting clientId={client.id} name={client.name} />
       </Card>
+
+      <CoachHabits clientId={client.id} />
 
       {client.challenge_start && <CoachPersonal clientId={client.id} start={client.challenge_start} />}
 

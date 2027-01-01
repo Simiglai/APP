@@ -77,6 +77,7 @@ function PrivacyDA() {
           <li>Bogføring af betalinger — GDPR art. 6, stk. 1, litra c (retlig forpligtelse).</li>
           <li>Hvis du selv slår deling til under <b>Team</b>: at vise din træning til de andre medlemmer — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke). Du kan slå det fra når som helst.</li>
           <li>Sundhed: at gemme dine sundhedsdata og lade AI beregne makroer fra billeder af måltider og besvare dine spørgsmål ud fra dine egne data — GDPR art. 9, stk. 2, litra a (udtrykkeligt samtykke, som du giver, første gang du åbner Sundhed).</li>
+          <li>Dine 3 vaner: at gemme dem og dine flueben, vise dem til Patrick og sende dig en daglig påmindelse på e-mail, som du kan slå fra i mailen — GDPR art. 6, stk. 1, litra b (aftale).</li>
           <li>Den gratis udfordring Unbreakable 30: at gemme dine afkrydsede dage, noter, dit Dag 0 og det område, du vælger at arbejde med — GDPR art. 6, stk. 1, litra b (aftale). Patrick kan bruge et AI-værktøj som hjælp til at skrive en personlig plan til dig ud fra dine svar. Han læser og godkender den selv.</li>
           <li>Tips og tilbud på email, kun hvis du har sat flueben ved det — GDPR art. 6, stk. 1, litra a (samtykke). Du kan afmelde dig når som helst.</li>
         </ul>
@@ -144,6 +145,7 @@ function PrivacyEN() {
           <li>Bookkeeping of payments — GDPR Art. 6(1)(c) (legal obligation).</li>
           <li>If you turn on sharing under <b>Team</b>: showing your training to the other members — GDPR Art. 9(2)(a) (explicit consent). You can turn it off at any time.</li>
           <li>Health: storing your health data and letting AI estimate macros from meal photos and answer your questions from your own data — GDPR Art. 9(2)(a) (explicit consent, given the first time you open Health).</li>
+          <li>Your 3 habits: storing them and your ticks, showing them to Patrick and sending you a daily email reminder, which you can turn off in the email — GDPR Art. 6(1)(b) (contract).</li>
           <li>The free Unbreakable 30 challenge: storing the days you tick off, your notes, your Day 0 and the area you choose to work on — GDPR Art. 6(1)(b) (contract). Patrick may use an AI tool to help write a personal plan for you from your answers. He reads and approves it himself.</li>
           <li>Tips and offers by email, only if you ticked the box — GDPR Art. 6(1)(a) (consent). You can unsubscribe at any time.</li>
         </ul>

@@ -1,4 +1,5 @@
 import { MyGreetings } from './Greetings';
+import { Habits } from './Habits';
 import { PersonalChallenge } from './PersonalChallenge';
 import { todayKey } from '../lib/dates';
 import { useCallback, useEffect, useState } from 'react';
@@ -376,6 +377,7 @@ function Running({ start, done, reload, onBack, onContinue, member, intake, onIn
       )}
 
       {!intake && today > 3 && today <= CHALLENGE_LENGTH && <DayZero intake={null} onSaved={onIntake} />}
+      {today <= CHALLENGE_LENGTH && <Habits userId={userId} />}
       {today <= CHALLENGE_LENGTH && <PersonalChallenge userId={userId!} start={start} />}
 
       <section className="card">
