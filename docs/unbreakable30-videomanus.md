@@ -25,13 +25,14 @@
 
 ## Uge 1 · Fundament
 
-**Dag 2 · Vand før kaffe**
-> Krog: "Din første beslutning i dag afgør de næste."
-> "Du vågner let dehydreret efter natten. Et stort glas vand før kaffen giver mere energi og bedre fokus, og det er en sejr, før dagen er begyndt.
-> Opgave: et stort glas vand, før du drikker noget andet. Det er alt. Små sejre bygger store mennesker.
+**Dag 2 · Løftet til dig selv**
+> Krog: "Hvilket løfte til dig selv har du brudt flest gange?"
+> "Tænk over det et øjeblik. Vi holder det, vi lover vores chef, vores venner og vores børn. Men det, vi lover os selv, rykker vi til i morgen.
+> Og hver gang lærer du dig selv, at dit eget ord ikke tæller. [Et løfte, du selv brød igen og igen, og hvad der ændrede sig, da du begyndte at holde det.]
+> Opgave: giv dig selv ét lille løfte i dag. Så lille, at du ved, du kan holde det. Skriv det ned, og hold det, før du går i seng.
 > Og gør dig klar til i morgen: læg telefonen i et andet rum i aften. I morgen skal den første time være uden telefon."
 >
-> 🌙 *Aftenspørgsmål: Hvilket løfte til dig selv holdt du i dag?*
+> 🌙 *Aftenspørgsmål: Hvem bliver du, hvis du holder dit ord over for dig selv hver dag?*
 
 **Dag 3 · Telefonfri første time**
 > Krog: "Hvem bestemmer over din morgen: dig eller din telefon?"

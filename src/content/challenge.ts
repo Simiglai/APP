@@ -21,7 +21,7 @@ const DA: Week[] = [
     name: 'Uge 1 · Fundament',
     days: [
       d('Dit hvorfor', 'Skriv ned, hvorfor du gør de her 30 dage. Hvem vil du være på dag 30?', 'Et stærkt hvorfor bærer dig igennem de dage, hvor motivationen er væk.', 'Hvorfor gør du det her?'),
-      d('Vand før kaffe', 'Drik et stort glas vand, før du drikker noget andet i dag.', 'Du vågner let dehydreret. Vand først giver mere energi og bedre fokus.', 'Hvordan føltes morgenen?'),
+      d('Løftet til dig selv', 'Giv dig selv ét lille løfte i dag. Skriv det ned, og hold det, før du går i seng.', 'Selvtillid er at stole på sit eget ord. Den bygges af små løfter, du holder.', 'Hvad lovede du dig selv?'),
       d('Telefonfri første time', 'Ingen telefon den første time efter du er vågnet.', 'Din morgen bestemmer din dag. Start med dine egne tanker, ikke andres.', 'Hvad gjorde du med den time?'),
       d('8.000 skridt', 'Gå mindst 8.000 skridt i dag.', 'Skridt er den nemmeste motion, og den virker på krop, søvn og humør.', 'Hvor mange skridt nåede du?'),
       d('Tidligt i seng', 'Gå i seng 30 minutter tidligere end normalt.', 'Søvn er fundamentet for alt andet. Uden søvn ingen disciplin.', 'Hvad skulle du give slip på for at nå det?'),
@@ -74,7 +74,7 @@ const EN: Week[] = [
     name: 'Week 1 · Foundation',
     days: [
       d('Your why', 'Write down why you are doing these 30 days. Who do you want to be on day 30?', 'A strong why carries you through the days when motivation is gone.', 'Why are you doing this?'),
-      d('Water before coffee', 'Drink a big glass of water before anything else today.', 'You wake up slightly dehydrated. Water first gives more energy and focus.', 'How did the morning feel?'),
+      d('The promise to yourself', 'Make yourself one small promise today. Write it down and keep it before you go to bed.', 'Confidence is trusting your own word. It is built from small promises you keep.', 'What did you promise yourself?'),
       d('Phone-free first hour', 'No phone for the first hour after you wake up.', 'Your morning decides your day. Start with your own thoughts, not other people’s.', 'What did you do with that hour?'),
       d('8,000 steps', 'Walk at least 8,000 steps today.', 'Steps are the easiest exercise, and they work on body, sleep and mood.', 'How many steps did you get?'),
       d('Early to bed', 'Go to bed 30 minutes earlier than usual.', 'Sleep is the foundation of everything else. No sleep, no discipline.', 'What did you have to let go of?'),
@@ -127,7 +127,7 @@ const q = (morning: string, evening: string): DayQuestions => ({ morning, evenin
 const QUESTIONS: Record<Lang, DayQuestions[]> = {
   da: [
     q('Hvem vil du være om 30 dage, og hvad gør den person i dag?', 'Hvad mærkede du, da du skrev dit hvorfor ned?'),
-    q('Hvilken lille sejr starter du dagen med?', 'Hvilket løfte til dig selv holdt du i dag?'),
+    q('Hvilket løfte til dig selv har du brudt flest gange, og hvad har det kostet dig?', 'Hvem bliver du, hvis du holder dit ord over for dig selv hver dag?'),
     q('Hvad vil du fylde dine første tanker med i dag?', 'Hvad gav den første time dig, som telefonen plejer at tage?'),
     q('Hvad vil du bevise for dig selv i dag?', 'Hvornår i dag valgte du at blive ved, selvom du kunne stoppe?'),
     q('Hvad vil du give slip på i aften for at give dig selv mere i morgen?', 'Hvad er du stolt af, at du prioriterede i dag?'),
@@ -159,7 +159,7 @@ const QUESTIONS: Record<Lang, DayQuestions[]> = {
   ],
   en: [
     q('Who do you want to be in 30 days, and what does that person do today?', 'What did you feel when you wrote down your why?'),
-    q('What small win do you start the day with?', 'Which promise to yourself did you keep today?'),
+    q('Which promise to yourself have you broken most often, and what has it cost you?', 'Who do you become if you keep your word to yourself every day?'),
     q('What do you want to fill your first thoughts with today?', 'What did the first hour give you that your phone usually takes?'),
     q('What do you want to prove to yourself today?', 'When today did you choose to keep going when you could have stopped?'),
     q('What will you let go of tonight to give yourself more tomorrow?', 'What are you proud you prioritised today?'),
