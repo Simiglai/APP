@@ -33,12 +33,13 @@ const Membership = lazy(LATER.membership), Mind = lazy(LATER.mind), Future = laz
 const Legal = lazy(() => import('./screens/Legal')), Coach = lazy(() => import('./screens/Coach')), Onboarding = lazy(() => import('./screens/Onboarding'));
 const Loading = () => <div className="splash"><div className="spinner" aria-label={tr('Loading')} /></div>;
 
-/** Challenge participants: Unbreakable in place of Health and Coach (AI and your time are what they buy). */
+/** Challenge participants: Unbreakable in place of Health (the AI part is what they buy). The chat with the coach is open. */
 const TRIAL_TABS = [
   { id: 'today', label: 'Today', Icon: IconToday },
   { id: 'challenge', label: 'Unbreakable', Icon: IconHealth },
   { id: 'train', label: 'Train', Icon: IconTrain },
   { id: 'team', label: 'Team', Icon: IconTeam },
+  { id: 'partner', label: 'Coach', Icon: IconPartner },
   { id: 'me', label: 'Me', Icon: IconMe },
 ] as const;
 const TABS = [
@@ -124,7 +125,8 @@ function Shell() {
     return <main className="app">{IS_NATIVE || existing ? <NoMembership existing={existing} /> : <Membership gate />}</main>;
   }
 
-  if (trial && (screen === 'health' || screen === 'partner')) setScreen('today');
+  if (trial && screen === 'health') setScreen('today');
+  const unread = state.messages.filter((m) => m.from === 'partner' && !m.readAt).length;
   const go = (s: Screen) => {
     const from = PARENT[s] && !(trial && s === 'challenge') ? ((trial ? TRIAL_TABS : TABS).some((t) => t.id === screen) ? screen : 'me') : back;
     setBack(from);
@@ -147,6 +149,13 @@ function Shell() {
       )}
       {syncStatus === 'offline' && <p className="offline" role="status">{tr('No connection. What you write is kept on your phone and sent when you are back online.')}</p>}
       <main className="app">
+       {unread > 0 && (screen === 'today' || screen === 'challenge') && (
+         <button className="card future-teaser message-notice" onClick={() => go('partner')}>
+           <span aria-hidden>💬</span>
+           <span><strong>{tr('New message from {coach}', { coach: state.profile.partnerName })}</strong><small>{tr('Tap to read and reply.')}</small></span>
+           <span aria-hidden>›</span>
+         </button>
+       )}
        <ErrorBoundary key={screen}><Suspense fallback={<Loading />}>
         {screen === 'today' && <Today onShare={() => go('partner')} onWeekly={() => go('week')} onUniverse={() => go('universe')} onChallenge={() => go('challenge')} />}
         {screen === 'train' && <Train onUpgrade={upgrade} onUniverse={() => go('universe')} />}
@@ -181,6 +190,7 @@ function Shell() {
           <button key={t.id} className={activeTab === t.id ? 'is-on' : ''} aria-current={activeTab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <t.Icon />
             {tr(t.label)}
+            {t.id === 'partner' && unread > 0 && <span className="badge tabbar__badge" aria-label={tr('{n} unread messages', { n: unread })}>{unread}</span>}
           </button>
         ))}
       </nav>

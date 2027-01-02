@@ -1,6 +1,7 @@
 import { PHOTOS } from '../content/photos';
 import { locale, t } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { daySummary, useStore } from '../lib/store';
 import { todayKey } from '../lib/dates';
 import { Card, TextField, PhotoHead } from '../ui';
@@ -9,7 +10,7 @@ const QUICK = () => ['Check-in done ✅', 'Training done 💪', 'Struggling toda
 
 /** The client's view of the coach: today's status + live chat. */
 export default function Partner() {
-  const { state, sendMessage, getDay } = useStore();
+  const { state, sendMessage, getDay, userId } = useStore();
   const [text, setText] = useState('');
   const [status, setStatus] = useState('');
   const coach = state.profile.partnerName;
@@ -19,6 +20,12 @@ export default function Partner() {
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [state.messages.length]);
+
+  // opening the chat marks the coach's messages as seen
+  const unread = state.messages.filter((m) => m.from === 'partner' && !m.readAt).length;
+  useEffect(() => {
+    if (unread) supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('client_id', userId).neq('sender_id', userId).is('read_at', null).then(() => {});
+  }, [unread, userId]);
 
   const send = (msg: string) => {
     if (!msg.trim()) return;

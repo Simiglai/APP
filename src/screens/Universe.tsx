@@ -106,8 +106,8 @@ export default function Universe({ onBack, onUpgrade, onGo }: { onBack: () => vo
   const [section, setSection] = useState<Section | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [more, setMore] = useState<Feature | null>(null);
-  // challenge participants see what the plans open, so nothing here is unlocked for them
-  const has = (f: Feature) => !trial && hasFeature(activeTier, f);
+  // challenge participants see what the plans open; only the chat is open for them too
+  const has = (f: Feature) => (!trial || f === 'coach') && hasFeature(activeTier, f);
   const workout = state.library.find((w) => w.id === open);
   const s = SECTIONS.find((x) => x.id === section);
   const go = (x: Section | null) => { setSection(x); window.scrollTo({ top: 0 }); };

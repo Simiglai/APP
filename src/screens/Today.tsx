@@ -345,12 +345,9 @@ export default function Today({ onShare, onWeekly, onUniverse, onChallenge }: { 
       )}
 
       {!evening && eveningCard}
-      {/* challenge participants have no chat, so there is nowhere to send it */}
-      {!trial && (
         <button className="btn btn--ghost" onClick={shareToPartner}>
           {t('Send check-in to {coach} →', { coach: state.profile.partnerName })}
         </button>
-      )}
       {isToday && <UniverseTeaser onOpen={onUniverse} />}
     </div>
   );

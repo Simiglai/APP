@@ -1196,4 +1196,7 @@ export const DA: Record<string, string> = {
   "Has not written any habits yet.": "Har ikke skrevet nogen vaner endnu.",
   "habits today {n}/{m}": "vaner i dag {n}/{m}",
   "Could not save. Check your connection and try again.": "Kunne ikke gemme. Tjek din forbindelse, og prøv igen.",
+  "New message from {coach}": "Ny besked fra {coach}",
+  "Tap to read and reply.": "Tryk for at læse og svare.",
+  "{n} unread messages": "{n} ulæste beskeder",
 };
