@@ -1,6 +1,6 @@
 # Unbreakable 30: videomanuskripter
 
-**Velkomst, dag 1 og dag 2 er optaget og ligger i appen.** Her er resten: dag 3–30 og en tak-video til sidst.
+**Velkomst og dag 1, 2 og 3 er optaget og ligger i appen.** Her er resten: dag 4–30 og en tak-video til sidst.
 
 ## Sådan optager du
 - **Længde:** 45–60 sekunder.
@@ -36,13 +36,12 @@
 > ☀️ *Morgen: Hvilket løfte til dig selv har du brudt flest gange, og hvad har det kostet dig?*
 > 🌙 *Aften: Hvem bliver du, hvis du holder dit ord over for dig selv hver dag?*
 
-**Dag 3 · Telefonfri første time**
-> Krog: "Hvem bestemmer over din morgen: dig eller din telefon?"
-> "Når du tjekker telefonen som det første, starter du dagen med andres prioriteter. [Hvad gør du selv den første time?]
-> Opgave: ingen telefon den første time efter du er vågnet. Nåede du det ikke i morges? Så tag en telefonfri time i aften, og prøv igen i morgen tidlig."
+**Dag 3 · Telefonfri sidste time** (optaget)
+> Morgenen uden telefon var på dag 2, så dag 3 tager aftenen. Videoen bliver set på telefonen om morgenen, og derfor skal opgaven kunne nås senere på dagen.
+> Opgave: læg telefonen væk den sidste time, før du sover, gerne i et andet rum.
 >
-> ☀️ *Morgen: Hvad er det første, du siger til dig selv, når du vågner?*
-> 🌙 *Aften: Hvad hørte du dig selv tænke, da ingen andre fik ordet først?*
+> ☀️ *Morgen: Hvad er det, du ikke vil høre, når der bliver stille?*
+> 🌙 *Aften: Hvad dukkede op, da telefonen var væk?*
 
 **Dag 4 · 8.000 skridt**
 > Krog: "Det er i dag, de fleste stopper. Ikke dig."

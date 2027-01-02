@@ -25,7 +25,7 @@ const DA: Week[] = [
     days: [
       d('Dit hvorfor', 'Skriv ned, hvorfor du gør de her 30 dage. Hvem vil du være på dag 30?', 'Et stærkt hvorfor bærer dig igennem de dage, hvor motivationen er væk.', 'Hvorfor gør du det her?'),
       d('Løftet til dig selv', 'Giv dig selv ét lille løfte i dag. Skriv det ned, og hold det, før du går i seng.', 'Selvtillid er at stole på sit eget ord. Den bygges af små løfter, du holder.', 'Hvad lovede du dig selv?'),
-      d('Telefonfri første time', 'Ingen telefon den første time efter du er vågnet.', 'Din morgen bestemmer din dag. Start med dine egne tanker, ikke andres.', 'Hvad gjorde du med den time?'),
+      d('Telefonfri sidste time', 'Læg telefonen væk den sidste time, før du sover. Gerne i et andet rum. Markér dagen, før du lægger den væk, og skriv aftenens svar i morgen.', 'Når der bliver stille, hører du dig selv. Slut dagen med dine egne tanker, ikke andres.', 'Hvad gjorde du med den time?'),
       d('8.000 skridt', 'Gå mindst 8.000 skridt i dag.', 'Skridt er den nemmeste motion, og den virker på krop, søvn og humør.', 'Hvor mange skridt nåede du?'),
       d('Tidligt i seng', 'Gå i seng 30 minutter tidligere end normalt.', 'Søvn er fundamentet for alt andet. Uden søvn ingen disciplin.', 'Hvad skulle du give slip på for at nå det?'),
       d('Ryd op', 'Ryd op ét sted, du har undgået: en skuffe, en mail-indbakke, bilen.', 'Rod udenfor giver rod indeni. Små sejre bygger momentum.', 'Hvordan føltes det bagefter?'),
@@ -78,7 +78,7 @@ const EN: Week[] = [
     days: [
       d('Your why', 'Write down why you are doing these 30 days. Who do you want to be on day 30?', 'A strong why carries you through the days when motivation is gone.', 'Why are you doing this?'),
       d('The promise to yourself', 'Make yourself one small promise today. Write it down and keep it before you go to bed.', 'Confidence is trusting your own word. It is built from small promises you keep.', 'What did you promise yourself?'),
-      d('Phone-free first hour', 'No phone for the first hour after you wake up.', 'Your morning decides your day. Start with your own thoughts, not other people’s.', 'What did you do with that hour?'),
+      d('Phone-free last hour', 'Put your phone away for the last hour before you sleep. Preferably in another room. Tick off the day before you put it away, and write tonight’s answer tomorrow.', 'When it gets quiet, you hear yourself. End the day with your own thoughts, not other people’s.', 'What did you do with that hour?'),
       d('8,000 steps', 'Walk at least 8,000 steps today.', 'Steps are the easiest exercise, and they work on body, sleep and mood.', 'How many steps did you get?'),
       d('Early to bed', 'Go to bed 30 minutes earlier than usual.', 'Sleep is the foundation of everything else. No sleep, no discipline.', 'What did you have to let go of?'),
       d('Clear up', 'Clear up one place you have avoided: a drawer, your inbox, the car.', 'Mess outside gives mess inside. Small wins build momentum.', 'How did it feel afterwards?'),
@@ -131,7 +131,7 @@ const QUESTIONS: Record<Lang, DayQuestions[]> = {
   da: [
     q('Hvem vil du være om 30 dage, og hvad gør den person i dag?', 'Hvad mærkede du, da du skrev dit hvorfor ned?'),
     q('Hvilket løfte til dig selv har du brudt flest gange, og hvad har det kostet dig?', 'Hvem bliver du, hvis du holder dit ord over for dig selv hver dag?'),
-    q('Hvad er det første, du siger til dig selv, når du vågner?', 'Hvad hørte du dig selv tænke, da ingen andre fik ordet først?'),
+    q('Hvad er det, du ikke vil høre, når der bliver stille?', 'Hvad dukkede op, da telefonen var væk?'),
     q('Hvad siger stemmen i dit hoved, lige før du giver op?', 'Hvornår i dag havde du lyst til at stoppe, og hvad sagde du til dig selv?'),
     q('Hvem får det bedste af dig, og hvad er der tilbage til dig selv?', 'Føler du, at du skal gøre dig fortjent til hvile? Hvor har du lært det?'),
     q('Hvad undgår du at se på, og hvad siger du til dig selv om det?', 'Hvilken gammel historie om dig selv er du klar til at rydde ud?'),
@@ -163,7 +163,7 @@ const QUESTIONS: Record<Lang, DayQuestions[]> = {
   en: [
     q('Who do you want to be in 30 days, and what does that person do today?', 'What did you feel when you wrote down your why?'),
     q('Which promise to yourself have you broken most often, and what has it cost you?', 'Who do you become if you keep your word to yourself every day?'),
-    q('What is the first thing you tell yourself when you wake up?', 'What did you hear yourself think when nobody else got the first word?'),
+    q('What is it you don’t want to hear when it gets quiet?', 'What came up when the phone was away?'),
     q('What does the voice in your head say right before you give up?', 'When today did you feel like stopping, and what did you tell yourself?'),
     q('Who gets the best of you, and what is left for yourself?', 'Do you feel you have to earn rest? Where did you learn that?'),
     q('What do you avoid looking at, and what do you tell yourself about it?', 'Which old story about yourself are you ready to clear out?'),
@@ -198,6 +198,7 @@ const QUESTIONS: Record<Lang, DayQuestions[]> = {
 const VIDEOS: Record<number, string> = {
   1: '/videos/unbreakable-dag-01.mp4',
   2: '/videos/unbreakable-dag-02.mp4',
+  3: '/videos/unbreakable-dag-03.mp4',
 };
 
 const flat = (weeks: Week[], lang: Lang) => weeks.flatMap((w) => w.days.map((day) => ({ ...day, week: w.name }))).map((day, i) => ({ ...day, ...QUESTIONS[lang][i], ...(VIDEOS[i + 1] ? { video: VIDEOS[i + 1] } : {}) }));
